@@ -1,0 +1,29 @@
+MUTUAL NON-DISCLOSURE AGREEMENT
+
+[SYNTHETIC SAMPLE - created for demonstration only. Not legal advice.]
+
+This Mutual Non-Disclosure Agreement is made on 5 February 2026 between GreenLeaf Agritech Pvt. Ltd. and DataSpring Analytics LLP (each a "Party").
+
+1. PURPOSE
+The Parties wish to evaluate a potential collaboration on crop-yield analytics (the "Purpose") and may disclose confidential information to each other.
+
+2. CONFIDENTIAL INFORMATION
+"Confidential Information" means non-public business, technical or financial information disclosed by one Party to the other and marked or reasonably understood to be confidential. It excludes information that is publicly available, already known to the recipient, independently developed, or lawfully received from a third party.
+
+3. OBLIGATIONS
+The receiving Party shall use the Confidential Information only for the Purpose and protect it with at least reasonable care. Disclosure is permitted to employees and advisers who need to know and are bound by similar obligations, or where required by law.
+
+4. TERM
+This Agreement remains in force for two (2) years from the date above. The confidentiality obligations survive for three (3) years after expiry.
+
+5. RETURN OF INFORMATION
+On written request, each Party shall return or destroy the other Party's Confidential Information.
+
+6. NO LICENCE
+Nothing in this Agreement grants any licence or intellectual property rights.
+
+7. TERMINATION
+Either Party may terminate this Agreement on thirty (30) days' written notice.
+
+8. GOVERNING LAW
+This Agreement is governed by the laws of India, and the courts at Bengaluru shall have jurisdiction.

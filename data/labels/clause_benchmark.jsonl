@@ -1,0 +1,40 @@
+{"text": "The Vendor will receive payment within one hundred and twenty days after the end of the quarter in which the invoice is approved.", "type": "payment", "risks": ["PAY_LONG_WINDOW"]}
+{"text": "Fees are due net 30 from the invoice date. Overdue balances accrue interest at 1% per month.", "type": "payment", "risks": []}
+{"text": "Payment of each milestone is conditional on the Client's approval of the milestone, which may be given or withheld in the Client's sole discretion.", "type": "payment", "risks": ["PAY_SUBJECTIVE_ACCEPTANCE"]}
+{"text": "The Agency shall be paid only when and to the extent the Client is itself paid by its end customer (pay-when-paid).", "type": "payment", "risks": ["PAY_SUBJECTIVE_ACCEPTANCE"]}
+{"text": "The Writer will revise the articles as many times as the Publisher requests until the Publisher is completely satisfied.", "type": "scope", "risks": ["UNLIMITED_REVISIONS"]}
+{"text": "The Developer will build the mobile app described in the Statement of Work. Any work outside that scope requires a signed change order and will be billed at INR 1,500 per hour.", "type": "scope", "risks": []}
+{"text": "For every week the launch is delayed, liquidated damages of 2% of the contract value shall apply.", "type": "penalties", "risks": ["PENALTY_DELAY"]}
+{"text": "Service credits for missed deadlines shall not exceed 10% of the monthly fee.", "type": "penalties", "risks": []}
+{"text": "In no event shall the Consultant's total liability exceed the fees received under this Agreement, and neither party shall be liable for consequential damages.", "type": "liability", "risks": []}
+{"text": "The Supplier is liable for any and all damages, direct or indirect, howsoever arising.", "type": "liability", "risks": ["LIABILITY_UNLIMITED"]}
+{"text": "Company shall not be liable to Freelancer for any damages whatsoever arising from this engagement.", "type": "liability", "risks": ["LIABILITY_ONE_SIDED"]}
+{"text": "The Vendor's liability is limited to fees paid in the three (3) months preceding the event giving rise to the claim.", "type": "liability", "risks": ["LIABILITY_LOW_CAP"]}
+{"text": "Freelancer agrees to indemnify and hold the Company harmless against any and all third-party claims, liabilities and costs connected with the deliverables.", "type": "indemnification", "risks": ["INDEMNITY_BROAD"]}
+{"text": "Each party shall indemnify the other against third-party claims to the extent caused by its breach of this Agreement.", "type": "indemnification", "risks": []}
+{"text": "All deliverables, drafts and source files become the exclusive property of the Client immediately as they are created.", "type": "ip", "risks": ["IP_BEFORE_PAYMENT"]}
+{"text": "The Consultant assigns to the Company all prior inventions, know-how and background IP, whether or not related to the Services.", "type": "ip", "risks": ["IP_PREEXISTING"]}
+{"text": "Upon payment in full, the Studio assigns copyright in the final artwork to the Client; the Studio retains rights in its pre-existing templates.", "type": "ip", "risks": []}
+{"text": "The Author waives all moral rights in the Work.", "type": "ip", "risks": ["MORAL_RIGHTS_WAIVER"]}
+{"text": "The Contractor may never reference the Client or the project in any portfolio, case study or social media post.", "type": "confidentiality", "risks": ["PORTFOLIO_BAN"]}
+{"text": "The receiving party shall hold the disclosing party's confidential information in confidence indefinitely.", "type": "confidentiality", "risks": ["CONFIDENTIALITY_PERPETUAL"]}
+{"text": "Confidentiality obligations continue for three years after termination, except for trade secrets, which remain protected for as long as they qualify as trade secrets.", "type": "confidentiality", "risks": []}
+{"text": "For eighteen (18) months after the engagement ends, the Developer will not work for any competing business in the fintech sector.", "type": "non_compete", "risks": ["NON_COMPETE"]}
+{"text": "During the engagement, the Designer shall not provide services to any direct competitor named in Schedule B.", "type": "non_compete", "risks": ["NON_COMPETE"]}
+{"text": "While this Agreement is in force the Consultant shall work exclusively for the Company.", "type": "non_compete", "risks": ["EXCLUSIVITY"]}
+{"text": "For six (6) months after termination, neither party will solicit employees of the other with whom it worked directly.", "type": "non_solicit", "risks": ["NON_SOLICIT"]}
+{"text": "The Customer may terminate this Agreement at any time without cause on written notice.", "type": "termination", "risks": ["TERMINATION_AT_WILL_ONE_SIDED"]}
+{"text": "Either party may terminate this Agreement on thirty days' written notice, and the Client will pay for work completed to the termination date.", "type": "termination", "risks": []}
+{"text": "If the project is cancelled, the Client shall have no obligation to pay any fees for work in progress.", "type": "termination", "risks": ["NO_PAY_ON_TERMINATION"]}
+{"text": "The Licensee may terminate only at the end of the Subscription Term.", "type": "termination", "risks": []}
+{"text": "Company may terminate on seven (7) days' notice. Contractor may terminate on ninety (90) days' notice.", "type": "termination", "risks": ["NOTICE_ASYMMETRY"]}
+{"text": "This agreement auto-renews for consecutive one-year terms unless cancelled at least 120 days before renewal.", "type": "term_renewal", "risks": ["AUTO_RENEWAL"]}
+{"text": "The initial term is two years, after which the parties may renew by mutual written agreement.", "type": "term_renewal", "risks": []}
+{"text": "The Platform reserves the right to amend these terms in its sole discretion, and such changes take effect upon posting.", "type": "amendment", "risks": ["UNILATERAL_AMENDMENT"]}
+{"text": "No amendment to this Agreement is effective unless in writing and signed by both parties.", "type": "amendment", "risks": []}
+{"text": "The Client may assign this Agreement to any affiliate without the Contractor's consent.", "type": "assignment", "risks": ["ASSIGNMENT_ONE_SIDED"]}
+{"text": "This Agreement shall be governed by the laws of India and the courts at Hyderabad shall have exclusive jurisdiction.", "type": "governing_law", "risks": []}
+{"text": "Each party irrevocably waives its right to a trial by jury in any dispute arising under this Agreement.", "type": "governing_law", "risks": ["JURY_CLASS_WAIVER"]}
+{"text": "The Service is provided as is, and the Provider disclaims all warranties of any kind.", "type": "warranty", "risks": ["WARRANTY_DISCLAIMER"]}
+{"text": "The Processor may transfer personal data to any country in which it or its sub-processors operate.", "type": "data_protection", "risks": ["DATA_TRANSFER"]}
+{"text": "The Provider shall not be liable for any loss of data, however caused.", "type": "liability", "risks": ["DATA_LOSS_EXCLUSION"]}

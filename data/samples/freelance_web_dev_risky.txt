@@ -1,0 +1,44 @@
+FREELANCE WEB DEVELOPMENT SERVICES AGREEMENT
+
+[SYNTHETIC SAMPLE - created for demonstration only. Not legal advice.]
+
+This Agreement is made on 1 March 2026 ("Effective Date") between Northwind Retail Pvt. Ltd. ("Client") and Asha Verma ("Contractor").
+
+1. SCOPE OF SERVICES
+Contractor shall design and develop an e-commerce website for Client as described in Schedule A. Contractor shall provide unlimited revisions until Client is fully satisfied with the deliverables. Client may change the scope at any time and Contractor shall accommodate such changes without additional charge.
+
+2. PAYMENT
+Client shall pay Contractor a fixed fee of INR 2,40,000. Payment shall be made within 90 days of Client's written acceptance of the final deliverables, which acceptance shall be at Client's sole discretion. Client may withhold payment for any deliverable it reasonably or unreasonably deems unsatisfactory.
+
+3. LATE DELIVERY
+If any milestone is delayed, Contractor shall pay a penalty of 5% of the total fee for each day of delay, which Client may deduct from any amount payable to Contractor.
+
+4. INTELLECTUAL PROPERTY
+All work product, code, designs and materials shall become the sole property of Client immediately upon creation. Contractor hereby assigns to Client all right, title and interest in any inventions, tools, libraries, or pre-existing materials used by Contractor, whether or not related to this Agreement, and waives all moral rights.
+
+5. CONFIDENTIALITY
+Contractor shall keep all information relating to Client strictly confidential in perpetuity and shall not disclose the existence of this Agreement or use the project in any portfolio.
+
+6. NON-COMPETE AND EXCLUSIVITY
+During the term and for a period of three (3) years thereafter, Contractor shall not provide services to any competitor of Client anywhere in India. During the term, Contractor shall work exclusively for Client and shall not accept other engagements.
+
+7. NON-SOLICITATION
+For two (2) years after termination, Contractor shall not solicit or hire any employee or customer of Client.
+
+8. INDEMNIFICATION
+Contractor shall defend, indemnify and hold harmless Client from and against any and all claims, losses, damages, fines and expenses arising out of or relating to the Services or this Agreement, regardless of the cause.
+
+9. LIABILITY
+Contractor shall be liable for all direct, indirect, incidental and consequential damages, including loss of profits, suffered by Client. Contractor's liability under this Agreement shall be unlimited. Client shall not be liable to Contractor for any damages whatsoever.
+
+10. TERMINATION
+Client may terminate this Agreement at any time, for any reason or no reason, with immediate effect by written notice. Upon termination, Client shall have no obligation to pay for any work not yet accepted. Contractor may not terminate this Agreement before completion of the Services.
+
+11. AMENDMENT
+Client may modify or amend the terms of this Agreement at any time in its sole discretion by notifying Contractor by email.
+
+12. ASSIGNMENT
+Client may assign this Agreement without consent. Contractor shall not assign or subcontract any part of the Services.
+
+13. GOVERNING LAW AND JURISDICTION
+This Agreement shall be governed by the laws of Singapore, and the courts of Singapore shall have exclusive jurisdiction. Contractor waives any right to a jury trial or to participate in a class action.

@@ -1,0 +1,41 @@
+{
+  "freelance_web_dev_risky.txt": {
+    "clause_types": {"1": "scope", "2": "payment", "3": "penalties", "4": "ip", "5": "confidentiality",
+      "6": "non_compete", "7": "non_solicit", "8": "indemnification", "9": "liability", "10": "termination",
+      "11": "amendment", "12": "assignment", "13": "governing_law"},
+    "risks": ["UNLIMITED_REVISIONS", "PAY_LONG_WINDOW", "PAY_SUBJECTIVE_ACCEPTANCE", "PENALTY_DELAY",
+      "IP_BEFORE_PAYMENT", "IP_PREEXISTING", "MORAL_RIGHTS_WAIVER", "PORTFOLIO_BAN",
+      "CONFIDENTIALITY_PERPETUAL", "NON_COMPETE", "EXCLUSIVITY", "NON_SOLICIT", "INDEMNITY_BROAD",
+      "LIABILITY_UNLIMITED", "LIABILITY_ONE_SIDED", "TERMINATION_AT_WILL_ONE_SIDED", "NO_PAY_ON_TERMINATION",
+      "LOCK_IN", "UNILATERAL_AMENDMENT", "ASSIGNMENT_ONE_SIDED", "JURY_CLASS_WAIVER", "FOREIGN_GOVERNING_LAW",
+      "MISSING_LATE_FEE"],
+    "expected_level": "Critical"
+  },
+  "saas_subscription.txt": {
+    "clause_types": {"1": "payment", "2": "term_renewal", "3": "amendment", "4": "data_protection",
+      "5": "warranty", "6": "liability", "7": "indemnification", "8": "termination", "9": "governing_law"},
+    "risks": ["PRICE_INCREASE", "AUTO_RENEWAL", "UNILATERAL_AMENDMENT", "DATA_TRANSFER", "WARRANTY_DISCLAIMER",
+      "LIABILITY_LOW_CAP", "DATA_LOSS_EXCLUSION", "INDEMNITY_BROAD", "TERMINATION_AT_WILL_ONE_SIDED",
+      "LOCK_IN", "JURY_CLASS_WAIVER", "FOREIGN_GOVERNING_LAW"],
+    "expected_level": "Critical"
+  },
+  "consulting_agreement_india.txt": {
+    "clause_types": {"1": "scope", "2": "payment", "3": "term_renewal", "4": "confidentiality", "5": "ip",
+      "6": "non_compete", "7": "indemnification", "8": "termination", "9": "governing_law"},
+    "risks": ["PAY_LONG_WINDOW", "AUTO_RENEWAL", "NON_COMPETE", "INDEMNITY_BROAD", "NOTICE_ASYMMETRY",
+      "MISSING_LIABILITY_CAP", "MISSING_LATE_FEE"],
+    "expected_level": "High"
+  },
+  "freelance_design_balanced.txt": {
+    "clause_types": {"1": "scope", "2": "payment", "3": "ip", "4": "confidentiality", "5": "termination",
+      "6": "liability", "7": "indemnification", "8": "relationship", "9": "governing_law"},
+    "risks": [],
+    "expected_level": "Low"
+  },
+  "mutual_nda.txt": {
+    "clause_types": {"1": "scope", "2": "confidentiality", "3": "confidentiality", "4": "term_renewal",
+      "5": "confidentiality", "6": "ip", "7": "termination", "8": "governing_law"},
+    "risks": [],
+    "expected_level": "Low"
+  }
+}

@@ -1,0 +1,32 @@
+SOFTWARE-AS-A-SERVICE SUBSCRIPTION TERMS
+
+[SYNTHETIC SAMPLE - created for demonstration only. Not legal advice.]
+
+These terms are entered into on 1 April 2026 between CloudMetrics Inc. ("Provider") and Kiran Foods Pvt. Ltd. ("Customer").
+
+1. SUBSCRIPTION AND FEES
+Customer shall pay an annual subscription fee of USD 12,000, invoiced annually in advance and payable within 30 days. Provider may increase fees at any time upon notice. All fees are non-refundable.
+
+2. TERM AND RENEWAL
+The initial term is twelve (12) months. This Agreement shall automatically renew for successive twelve (12) month periods unless Customer gives written notice of non-renewal at least ninety (90) days before the end of the then-current term.
+
+3. CHANGES TO TERMS
+Provider may modify these terms at any time by posting the updated terms on its website. Continued use of the Service constitutes acceptance of the modified terms.
+
+4. DATA PROTECTION
+Provider will process Customer Data in accordance with its Privacy Policy. Provider may use aggregated and anonymised Customer Data to improve its services. Provider may transfer Customer Data to any country where it or its subprocessors operate.
+
+5. WARRANTIES
+The Service is provided "as is" and "as available". Provider disclaims all warranties, express or implied, including merchantability and fitness for a particular purpose.
+
+6. LIMITATION OF LIABILITY
+In no event shall Provider's aggregate liability exceed the fees paid by Customer in the one (1) month preceding the claim. Provider shall not be liable for any loss of data.
+
+7. INDEMNIFICATION
+Customer shall indemnify and hold harmless Provider from any and all claims arising out of Customer's use of the Service.
+
+8. SUSPENSION AND TERMINATION
+Provider may suspend or terminate the Service at any time without notice for any reason. Customer may terminate only at the end of a term in accordance with Section 2.
+
+9. GOVERNING LAW
+This Agreement is governed by the laws of the State of Delaware, USA. Any dispute shall be resolved by binding arbitration in Delaware and Customer waives any right to participate in a class action.
