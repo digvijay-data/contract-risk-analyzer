@@ -4,7 +4,10 @@
 
 Built for freelancers, consultants and small businesses who get sent contracts they can't afford to have a lawyer read line by line. It reads PDF, DOCX or text, splits the contract into clauses, classifies each one, runs 28 explainable risk rules plus contract-level "missing protection" checks, and produces a 0-100 risk score. An optional Claude layer adds a plain-English summary, extra risks the rules missed, and a negotiation checklist. Without an API key it still works fully offline.
 
-![CI](https://img.shields.io/badge/tests-54%20passing-brightgreen) ![Python](https://img.shields.io/badge/python-3.10%2B-blue) ![License](https://img.shields.io/badge/license-MIT-lightgrey)
+[![Live demo](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://contract-risk-analyzer.streamlit.app)
+![Tests](https://img.shields.io/badge/tests-54%20passing-brightgreen) ![Python](https://img.shields.io/badge/python-3.10%2B-blue) ![Streamlit](https://img.shields.io/badge/UI-Streamlit-FF4B4B) ![Claude](https://img.shields.io/badge/LLM-Claude%20(optional)-D97757) ![License](https://img.shields.io/badge/license-MIT-lightgrey)
+
+**[🚀 Live demo](https://contract-risk-analyzer.streamlit.app)** · [Problem](#the-problem) · [Solution](#how-it-solves-it) · [Tech stack](#tech-stack) · [Results](#results--performance) · [Architecture](#architecture) · [Run it](#quick-start) · [Deploy](#deploy-your-own-live-demo)
 
 ![Overview of the Streamlit app analysing a risky freelance contract](docs/images/overview.png)
 
@@ -18,6 +21,39 @@ Built for freelancers, consultants and small businesses who get sent contracts t
 > ⚠️ This is an automated screening tool, not legal advice. Use it to spot what to ask about, then have a lawyer review contracts that matter.
 
 ---
+
+## The problem
+
+Freelancers, consultants and small businesses sign contracts written by the other side. A lawyer's review costs more than many small projects are worth, so most people skim and sign. The expensive surprises are usually in a handful of standard clauses:
+
+- payment that only happens after the client "accepts" the work, at their sole discretion, 90 days later;
+- IP that becomes the client's the moment it's written, including your own reusable code;
+- unlimited liability and "any and all claims" indemnities for a ₹2 lakh project;
+- non-competes and exclusivity that block your next client;
+- termination at will with no payment for work already done.
+
+## How it solves it
+
+1. **Reads the contract** (PDF, DOCX, TXT or pasted text) and splits it into numbered clauses.
+2. **Classifies every clause** (payment, IP, liability, termination and 13 other types).
+3. **Runs 28 explainable rules** that look for risky wording *and* for protective wording that cancels the risk, then checks for protections that are missing altogether.
+4. **Scores the contract 0-100** (Low / Moderate / High / Critical) and shows where the risk sits.
+5. **Tells you what to do**: for every issue, the exact sentence, why it matters, what to ask for, and replacement wording you can paste into an email.
+6. **Optionally asks Claude** for a plain-English summary, risks the rules missed, and a prioritised negotiation checklist.
+
+The final output is an interactive report (see the screenshots below) plus a downloadable Markdown or JSON report.
+
+## Tech stack
+
+| Layer | Tools |
+|---|---|
+| Language | Python 3.10+ |
+| Document parsing | `pypdf` (PDF), `python-docx` (Word), regex-based clause segmentation |
+| NLP | Weighted legal lexicon classifier, regex entity extraction (parties, dates, ₹/$ amounts, durations, governing law), rule engine with mitigators |
+| LLM (optional) | Anthropic Claude (`claude-opus-5-5`) with JSON-schema structured output and offline fallback |
+| UI | Streamlit, Altair charts |
+| Quality | pytest (54 tests incl. a Streamlit app test), ruff, GitHub Actions CI on Python 3.10/3.12/3.13 |
+| Delivery | CLI (`python -m contract_risk`), Python API, Streamlit Community Cloud |
 
 ## What it catches
 
@@ -38,7 +74,9 @@ Every finding comes with:
 - **what to ask for**, and
 - **suggested replacement wording**.
 
-## Results on the included contracts
+## Results & performance
+
+### Sample data
 
 Five synthetic contracts ship in [`data/samples/`](data/samples) (written for this project, covering Indian and international scenarios):
 
@@ -53,6 +91,8 @@ Five synthetic contracts ship in [`data/samples/`](data/samples) (written for th
 The fair contracts score 0 and the one-sided ones score high: the rules check for *mitigating* language too (for example "upon receipt of full payment", "each party shall indemnify", "either party may terminate"), so balanced clauses aren't flagged just for mentioning liability or IP.
 
 A full generated report for the riskiest sample is in [`docs/sample_report.md`](docs/sample_report.md).
+
+**Speed:** about 6 ms to analyse a typical 350-word contract on one CPU core (rules only, measured over 250 runs). The optional Claude review adds a single API call.
 
 ### Evaluation
 
@@ -152,24 +192,40 @@ Claude receives the contract plus the rule findings and returns (via a JSON sche
 
 It uses `claude-opus-5-5` by default (override with `CONTRACT_RISK_MODEL`) and opts into server-side refusal fallbacks. If the key is missing, invalid, rate-limited or the network is down, the app shows a warning and falls back to the deterministic summary; it never crashes and the rule findings are always shown.
 
-## How it works
+## Architecture
 
+![Architecture: parser → classifier and extractors → rules → scorer → optional Claude review → app, CLI and reports](docs/images/architecture.png)
+
+<details>
+<summary>Diagram source (Mermaid, renders on GitHub)</summary>
+
+```mermaid
+flowchart LR
+    A["📄 Contract<br/>PDF · DOCX · TXT"] --> B["parser.py<br/>load, normalise,<br/>split into clauses"]
+    B --> C["classifier.py<br/>17 clause types<br/>+ confidence"]
+    B --> D["extractors.py<br/>parties · dates · ₹/$ amounts<br/>payment days · governing law"]
+    C --> E["rules.py<br/>28 clause rules<br/>(triggers + mitigators)<br/>+ missing-protection checks"]
+    D --> E
+    E --> F["scorer.py<br/>0-100 score<br/>Low → Critical"]
+    F --> G{"API key?"}
+    G -- yes --> H["llm.py<br/>Claude review<br/>(structured JSON)"]
+    G -- no --> I["Rule-based<br/>summary"]
+    H --> J["📊 Streamlit app · CLI · Python API<br/>Markdown / JSON report"]
+    I --> J
 ```
-PDF / DOCX / TXT
-      │  parser.py        load + normalise text, split on "1.", "4.2", "Section 5", "Article IV"
-      ▼
-   Clauses ── classifier.py   weighted legal lexicon → 17 clause types + confidence
-      │
-      ├── extractors.py        parties, date, amounts (INR/₹/USD/…), payment days, governing law, durations
-      ├── rules.py             28 clause rules (triggers + mitigators + dynamic severity)
-      │                        + contract-level checks (missing protections, foreign law)
-      ▼
-   scorer.py                   severity points → 0-100 score (saturating curve) → Low / Moderate / High / Critical
-      │
-      ├── llm.py (optional)    Claude review with structured output, graceful fallback
-      ▼
-   report.py / app / cli       Markdown, JSON, Streamlit UI
-```
+
+</details>
+
+### Workflow
+
+1. **Ingest:** `parser.load_text()` extracts text from PDF/DOCX/TXT and normalises quotes and whitespace.
+2. **Segment:** `parser.split_clauses()` splits on `1.`, `4.2`, `Section 5`, `Article IV`, and separates headings from body text.
+3. **Classify:** `classifier.classify_clause()` scores each clause against heading terms (×3) and body phrases (×1).
+4. **Extract:** `extractors.extract_entities()` pulls parties, effective date, amounts, payment window and governing law.
+5. **Detect:** `rules.evaluate_clause()` fires rules whose trigger matches and no mitigator does; severity can depend on parsed numbers (e.g. 60 vs 90 days). `rules.contract_rules()` adds whole-contract checks.
+6. **Score:** `scorer.score_findings()` turns severity points into a 0-100 score.
+7. **Review (optional):** `llm.llm_review()` sends the contract and findings to Claude; any failure falls back to the rule summary.
+8. **Present:** Streamlit UI, CLI or `report.to_markdown()` / `AnalysisReport.to_dict()`.
 
 **Design choices**
 
@@ -178,6 +234,16 @@ PDF / DOCX / TXT
 - **Severity depends on the facts.** Payment windows, non-compete length and auto-renewal notice periods are parsed (including "ninety (90)", "one hundred and twenty", "Net 45") and the severity scales with them.
 - **Scoring that saturates.** `score = 100 × (1 − e^(−points/60))` with critical = 24, high = 14, medium = 7, low = 3 points. One critical issue is clearly visible (~33), and a long contract full of minor issues doesn't hit 100.
 - **Indian context built in.** INR / lakh amounts, GST, FSSAI, the Arbitration and Conciliation Act 1996, a note on Section 27 of the Indian Contract Act for non-competes, and DPDP Act 2023 for data transfers. The home jurisdiction is a parameter, so it works for anyone.
+
+## Deploy your own live demo
+
+The app is ready for [Streamlit Community Cloud](https://streamlit.io/cloud) (free):
+
+1. Fork or push this repo to your GitHub account.
+2. Go to [share.streamlit.io](https://share.streamlit.io) → **Create app** → pick the repo, branch `main`, main file `app/streamlit_app.py`.
+3. Under **Advanced settings**, choose Python 3.12 and set the app URL to `contract-risk-analyzer`.
+4. Optional: add `ANTHROPIC_API_KEY = "sk-ant-..."` under **Secrets** to turn on the Claude review for visitors.
+5. Deploy. Dependencies install from `requirements.txt`; the app works without the API key.
 
 ## Project structure
 

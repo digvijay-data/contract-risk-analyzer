@@ -93,7 +93,10 @@ with st.sidebar:
     source = st.radio("Source", ["Sample contract", "Upload file", "Paste text"], label_visibility="collapsed")
     text, name = "", ""
     if source == "Sample contract":
-        options = {p.stem.replace("_", " ").title().replace("Saas", "SaaS").replace("Nda", "NDA"): p for p in sorted(SAMPLES.glob("*.txt"))}
+        options = {
+            p.stem.replace("_", " ").title().replace("Saas", "SaaS").replace("Nda", "NDA"): p
+            for p in sorted(SAMPLES.glob("*.txt"))
+        }
         default = list(options).index("Freelance Web Dev Risky") if "Freelance Web Dev Risky" in options else 0
         choice = st.selectbox("Choose a sample", list(options), index=default)
         text, name = load_text(options[choice]), choice
@@ -110,6 +113,11 @@ with st.sidebar:
     st.header("⚙️ Settings")
     jurisdiction = st.text_input("Your jurisdiction", "India",
                                  help="Contracts governed by another country's law are flagged. Leave empty to skip.")
+    try:  # Streamlit Community Cloud: set ANTHROPIC_API_KEY under App settings > Secrets
+        if "ANTHROPIC_API_KEY" in st.secrets and not os.getenv("ANTHROPIC_API_KEY"):
+            os.environ["ANTHROPIC_API_KEY"] = st.secrets["ANTHROPIC_API_KEY"]
+    except Exception:  # no secrets file configured
+        pass
     api_key = st.text_input("Anthropic API key (optional)", type="password",
                             help="Enables the Claude review. Used only for this session.")
     if api_key:
