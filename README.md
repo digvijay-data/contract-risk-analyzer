@@ -8,6 +8,13 @@ Built for freelancers, consultants and small businesses who get sent contracts t
 
 ![Overview of the Streamlit app analysing a risky freelance contract](docs/images/overview.png)
 
+<details>
+<summary>▶️ <b>Watch a 25-second demo</b> (risky contract → clause explorer → negotiation → fair contract → SaaS terms → export → .docx upload)</summary>
+
+![Animated demo of the app](docs/images/demo.gif)
+
+</details>
+
 > ⚠️ This is an automated screening tool, not legal advice. Use it to spot what to ask about, then have a lawyer review contracts that matter.
 
 ---
@@ -68,6 +75,14 @@ The clause benchmark ([`data/labels/clause_benchmark.jsonl`](data/labels/clause_
 | Negotiation checklist with ready-to-send wording | SaaS terms review |
 |---|---|
 | ![Negotiation tab](docs/images/negotiation.png) | ![SaaS contract findings](docs/images/saas_contract.png) |
+
+| Upload your own .docx / .pdf | A fair contract scores 0 |
+|---|---|
+| ![Uploading a DOCX consulting agreement](docs/images/upload_docx.png) | ![Balanced design contract with no issues](docs/images/balanced_contract.png) |
+
+| Export: Markdown and JSON reports |  |
+|---|---|
+| ![Export tab with report preview](docs/images/export.png) |  |
 
 ## Quick start
 
