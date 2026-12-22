@@ -1,0 +1,199 @@
+{
+  "dataset": "CUAD v1, official split",
+  "train_contracts": 408,
+  "test_contracts": 102,
+  "train_passages": 89514,
+  "test_passages": 19428,
+  "C": 30.0,
+  "micro": {
+    "precision": 0.867,
+    "recall": 0.845,
+    "f1": 0.856
+  },
+  "macro_f1": 0.805,
+  "mean_passage_ap": 0.593,
+  "terms": {
+    "cap_on_liability": {
+      "contracts_with_term": 44,
+      "precision": 0.975,
+      "recall": 0.886,
+      "f1": 0.929,
+      "passage_ap": 0.743
+    },
+    "uncapped_liability": {
+      "contracts_with_term": 13,
+      "precision": 0.923,
+      "recall": 0.923,
+      "f1": 0.923,
+      "passage_ap": 0.595
+    },
+    "liquidated_damages": {
+      "contracts_with_term": 14,
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1": 0.667,
+      "passage_ap": 0.415
+    },
+    "insurance": {
+      "contracts_with_term": 32,
+      "precision": 0.967,
+      "recall": 0.906,
+      "f1": 0.935,
+      "passage_ap": 0.816
+    },
+    "warranty_duration": {
+      "contracts_with_term": 10,
+      "precision": 0.857,
+      "recall": 0.6,
+      "f1": 0.706,
+      "passage_ap": 0.475
+    },
+    "covenant_not_to_sue": {
+      "contracts_with_term": 24,
+      "precision": 1.0,
+      "recall": 0.833,
+      "f1": 0.909,
+      "passage_ap": 0.639
+    },
+    "non_compete": {
+      "contracts_with_term": 23,
+      "precision": 0.714,
+      "recall": 0.87,
+      "f1": 0.784,
+      "passage_ap": 0.56
+    },
+    "exclusivity": {
+      "contracts_with_term": 33,
+      "precision": 0.857,
+      "recall": 0.909,
+      "f1": 0.882,
+      "passage_ap": 0.447
+    },
+    "no_solicit_customers": {
+      "contracts_with_term": 7,
+      "precision": 0.5,
+      "recall": 0.429,
+      "f1": 0.462,
+      "passage_ap": 0.537
+    },
+    "no_solicit_employees": {
+      "contracts_with_term": 10,
+      "precision": 0.889,
+      "recall": 0.8,
+      "f1": 0.842,
+      "passage_ap": 0.741
+    },
+    "rofr": {
+      "contracts_with_term": 17,
+      "precision": 0.75,
+      "recall": 0.706,
+      "f1": 0.727,
+      "passage_ap": 0.489
+    },
+    "change_of_control": {
+      "contracts_with_term": 26,
+      "precision": 0.667,
+      "recall": 0.846,
+      "f1": 0.746,
+      "passage_ap": 0.291
+    },
+    "anti_assignment": {
+      "contracts_with_term": 72,
+      "precision": 0.958,
+      "recall": 0.958,
+      "f1": 0.958,
+      "passage_ap": 0.759
+    },
+    "ip_assignment": {
+      "contracts_with_term": 23,
+      "precision": 0.842,
+      "recall": 0.696,
+      "f1": 0.762,
+      "passage_ap": 0.482
+    },
+    "joint_ip": {
+      "contracts_with_term": 7,
+      "precision": 0.857,
+      "recall": 0.857,
+      "f1": 0.857,
+      "passage_ap": 0.629
+    },
+    "license_grant": {
+      "contracts_with_term": 50,
+      "precision": 0.957,
+      "recall": 0.9,
+      "f1": 0.928,
+      "passage_ap": 0.628
+    },
+    "perpetual_license": {
+      "contracts_with_term": 13,
+      "precision": 0.889,
+      "recall": 0.615,
+      "f1": 0.727,
+      "passage_ap": 0.662
+    },
+    "revenue_sharing": {
+      "contracts_with_term": 35,
+      "precision": 0.923,
+      "recall": 0.686,
+      "f1": 0.787,
+      "passage_ap": 0.535
+    },
+    "minimum_commitment": {
+      "contracts_with_term": 32,
+      "precision": 0.875,
+      "recall": 0.875,
+      "f1": 0.875,
+      "passage_ap": 0.448
+    },
+    "volume_restriction": {
+      "contracts_with_term": 17,
+      "precision": 0.5,
+      "recall": 0.529,
+      "f1": 0.514,
+      "passage_ap": 0.472
+    },
+    "audit_rights": {
+      "contracts_with_term": 38,
+      "precision": 0.833,
+      "recall": 0.921,
+      "f1": 0.875,
+      "passage_ap": 0.639
+    },
+    "termination_convenience": {
+      "contracts_with_term": 29,
+      "precision": 0.821,
+      "recall": 0.793,
+      "f1": 0.807,
+      "passage_ap": 0.628
+    },
+    "renewal_term": {
+      "contracts_with_term": 26,
+      "precision": 0.926,
+      "recall": 0.962,
+      "f1": 0.943,
+      "passage_ap": 0.84
+    },
+    "renewal_notice": {
+      "contracts_with_term": 16,
+      "precision": 0.833,
+      "recall": 0.625,
+      "f1": 0.714,
+      "passage_ap": 0.674
+    },
+    "post_termination": {
+      "contracts_with_term": 29,
+      "precision": 0.585,
+      "recall": 0.828,
+      "f1": 0.686,
+      "passage_ap": 0.313
+    },
+    "governing_law": {
+      "contracts_with_term": 83,
+      "precision": 1.0,
+      "recall": 0.976,
+      "f1": 0.988,
+      "passage_ap": 0.949
+    }
+  }
+}

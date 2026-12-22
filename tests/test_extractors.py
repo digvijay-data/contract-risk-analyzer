@@ -3,6 +3,7 @@ import pytest
 from contract_risk.extractors import (
     duration_in_months,
     extract_entities,
+    find_governing_law,
     parse_number,
     payment_days,
 )
@@ -36,3 +37,15 @@ def test_extract_entities():
     assert e.amounts == ["INR 50,000"]
     assert e.payment_days == 30
     assert e.governing_law == "India"
+
+
+@pytest.mark.parametrize(("text", "expected"), [
+    ("This Agreement is to be construed according to the laws of the State of Illinois.", "Illinois"),
+    ("THIS AGREEMENT SHALL BE GOVERNED BY THE LAWS OF THE STATE OF NEW YORK, WITHOUT REGARD TO CONFLICTS.", "New York"),
+    ("This Agreement is governed by English law.", "England"),
+    ("The Laws of the State of Delaware shall govern this Agreement.", "Delaware"),
+    ("Acme, a corporation organized under the laws of Delaware, agrees to supply goods.", None),
+    ("Exports comply with the laws of the United States. This Agreement is governed by the laws of India.", "India"),
+])
+def test_governing_law_wording(text, expected):
+    assert find_governing_law(text) == expected

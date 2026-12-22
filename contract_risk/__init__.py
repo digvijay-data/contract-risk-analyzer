@@ -9,4 +9,4 @@ from .analyzer import AnalysisReport, analyze_file, analyze_text
 from .models import Clause, Finding, Severity
 
 __all__ = ["AnalysisReport", "Clause", "Finding", "Severity", "analyze_file", "analyze_text"]
-__version__ = "1.0.0"
+__version__ = "2.0.0"

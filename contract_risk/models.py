@@ -80,6 +80,20 @@ class Finding:
 
 
 @dataclass
+class KeyTerm:
+    """A contract term located by the trained clause model."""
+
+    key: str
+    label: str
+    group: str
+    question: str
+    clause_index: int
+    clause_label: str
+    passage: str
+    confidence: float
+
+
+@dataclass
 class ContractEntities:
     """Key facts pulled out of the contract text."""
 

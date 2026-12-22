@@ -16,7 +16,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from .extractors import duration_in_months, parse_number, payment_days
-from .models import Clause, Finding, Severity
+from .models import Clause, Finding, KeyTerm, Severity
 
 SeverityFn = Callable[[str, re.Match], Severity | None]
 
@@ -191,7 +191,8 @@ RULES: tuple[Rule, ...] = (
         "PENALTY_DELAY", "Delay penalties / liquidated damages", "financial",
         lambda text, m: Severity.HIGH if re.search(r"each day|per day|daily", text, re.I)
         else Severity.MEDIUM,
-        (r"penalt(?:y|ies)", r"liquidated damages"),
+        (r"liquidated damages", r"penalt(?:y|ies) of\b", r"(?:pay|deduct|charge|levy|impose)\w*[^.;]{0,60}penalt",
+         r"penalt(?:y|ies)[^.;]{0,60}(?:each|per) (?:day|week)"),
         "Penalties for delay can wipe out the fee, especially when charged per day without a "
         "cap and regardless of who caused the delay.",
         "Remove the penalty or cap it (e.g. 10% of the milestone fee), and exclude delays "
@@ -467,6 +468,38 @@ def evaluate_clause(clause: Clause) -> list[Finding]:
     return findings
 
 
+# --- findings from the trained clause model -------------------------------------------
+
+# Only terms where a miss is expensive become scored findings. The rules stay in charge: if any
+# listed rule already fired in the contract, the model adds nothing.
+_MODEL_FINDINGS: dict[str, tuple[tuple[str, ...], str, str, str]] = {
+    "non_compete": (
+        ("NON_COMPETE",), "Possible non-compete", "restrictive",
+        "This wording restricts competing activity. It may limit who else you can work for."),
+    "exclusivity": (
+        ("EXCLUSIVITY",), "Possible exclusivity commitment", "restrictive",
+        "This wording commits one side to deal only with the other, which can block other income "
+        "or suppliers."),
+}
+
+
+def model_findings(terms: list[KeyTerm], findings: list[Finding]) -> list[Finding]:
+    """Medium-severity findings for high-stakes terms the regex rules did not see."""
+    fired = {f.rule_id for f in findings}
+    extra = []
+    for key, (rules, title, category, explanation) in _MODEL_FINDINGS.items():
+        hits = [t for t in terms if t.key == key]
+        if not hits or fired & set(rules):
+            continue
+        best = max(hits, key=lambda t: t.confidence)
+        extra.append(Finding(
+            f"MODEL_{key.upper()}", title, category, Severity.MEDIUM,
+            f"{explanation} Found by the trained clause model ({best.confidence:.0%} confidence), so "
+            "read the sentence yourself.",
+            best.question, None, best.clause_index, best.clause_label, best.passage))
+    return extra
+
+
 # --- contract-level rules -------------------------------------------------------------
 
 KIND_LABELS = {"nda": "NDA", "saas": "SaaS subscription", "services": "services"}
@@ -488,8 +521,11 @@ def _missing(rule_id: str, title: str, severity: Severity, explanation: str,
 
 
 def contract_rules(text: str, clauses: list[Clause], home_jurisdiction: str | None,
-                   governing_law: str | None) -> list[Finding]:
-    """Checks that need the whole contract: missing protections, foreign governing law."""
+                   governing_law: str | None, terms: set[str] = frozenset()) -> list[Finding]:
+    """Checks that need the whole contract: missing protections, foreign governing law.
+
+    ``terms`` are the keys the trained clause model located; a protection it found isn't missing.
+    """
     lower = text.lower()
     kind = detect_contract_kind(text)
     types = {c.clause_type for c in clauses}
@@ -497,7 +533,7 @@ def contract_rules(text: str, clauses: list[Clause], home_jurisdiction: str | No
 
     if kind != "nda":
         has_cap = re.search(r"(?:shall not|not to) exceed|limited to|liability cap", lower)
-        if "liability" not in types and not has_cap:
+        if "liability" not in types and not has_cap and "cap_on_liability" not in terms:
             findings.append(_missing(
                 "MISSING_LIABILITY_CAP", "No limitation of liability", Severity.HIGH,
                 "Without a cap, liability for a mistake is unlimited by default.",
@@ -527,7 +563,7 @@ def contract_rules(text: str, clauses: list[Clause], home_jurisdiction: str | No
             "There is no clear way to exit the contract or to get paid on exit.",
             "Add mutual termination for convenience and for breach, with payment for work done.",
         ))
-    if not governing_law and "governing law" not in lower:
+    if not governing_law and "governing law" not in lower and "governing_law" not in terms:
         findings.append(_missing(
             "MISSING_GOVERNING_LAW", "No governing law", Severity.LOW,
             "It's unclear which country's or state's law applies to a dispute.",

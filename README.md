@@ -2,10 +2,10 @@
 
 **Upload a contract and get a clause-by-clause risk report in seconds, with the reason each clause is risky and wording you can send back to the other side.**
 
-Built for freelancers, consultants and small businesses who get sent contracts they can't afford to have a lawyer read line by line. It reads PDF, DOCX or text, splits the contract into clauses, classifies each one, runs 28 explainable risk rules plus contract-level "missing protection" checks, and produces a 0-100 risk score. An optional Claude layer adds a plain-English summary, extra risks the rules missed, and a negotiation checklist. Without an API key it still works fully offline.
+Built for freelancers, consultants and small businesses who get sent contracts they can't afford to have a lawyer read line by line. It reads PDF, DOCX or text, splits the contract into clauses, classifies each one, runs 28 explainable risk rules plus "missing protection" checks, and produces a 0-100 risk score. A clause model trained on **408 real commercial contracts** catches wording the rules miss, and the suggested edits export as **Word tracked changes**. An optional Claude layer adds a plain-English summary, extra risks the rules missed, and a negotiation checklist. Without an API key it still works fully offline.
 
 [![Live demo](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://contract-risk-analyzer.streamlit.app)
-![Tests](https://img.shields.io/badge/tests-54%20passing-brightgreen) ![Python](https://img.shields.io/badge/python-3.10%2B-blue) ![Streamlit](https://img.shields.io/badge/UI-Streamlit-FF4B4B) ![Claude](https://img.shields.io/badge/LLM-Claude%20(optional)-D97757) ![License](https://img.shields.io/badge/license-MIT-lightgrey)
+![Tests](https://img.shields.io/badge/tests-73%20passing-brightgreen) ![Python](https://img.shields.io/badge/python-3.10%2B-blue) ![Streamlit](https://img.shields.io/badge/UI-Streamlit-FF4B4B) ![Claude](https://img.shields.io/badge/LLM-Claude%20(optional)-D97757) ![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
 **[🚀 Live demo](https://contract-risk-analyzer.streamlit.app)** · [Problem](#the-problem) · [Solution](#how-it-solves-it) · [Tech stack](#tech-stack) · [Results](#results--performance) · [Architecture](#architecture) · [Run it](#quick-start) · [Deploy](#deploy-your-own-live-demo)
 
@@ -19,6 +19,31 @@ Built for freelancers, consultants and small businesses who get sent contracts t
 </details>
 
 > ⚠️ This is an automated screening tool, not legal advice. Use it to spot what to ask about, then have a lawyer review contracts that matter.
+
+---
+
+## Tested on real contracts
+
+Version 1 was only checked on contracts written for this project. Version 2 is scored on the 102-contract official test split of [CUAD](https://github.com/TheAtticusProject/cuad), a set of 510 real commercial contracts annotated by lawyers. The test contracts were not used for training, thresholds or rule changes.
+
+| On 102 unseen real contracts | v1 (rules only) | v2 |
+|---|---:|---:|
+| Non-compete clauses found | 2 of 23 | **20 of 23** |
+| Exclusivity clauses found | 0 of 33 | **30 of 33** |
+| Renewal clauses found | 9 of 26 | **25 of 26** |
+| Staff non-solicit clauses found | 1 of 10 | **8 of 10** |
+| Governing law read correctly | 20 of 83 | **73 of 83** |
+| All 26 terms, contract level | not available | **precision 0.87, recall 0.85, F1 0.86** |
+
+The higher recall has a cost: 8 of the 28 contracts flagged for a non-compete and 5 of the 35 flagged for exclusivity did not have one, so the app shows the sentence and a confidence for you to check. When a term is found in a contract that has it, the highlighted passage is the right one 91% of the time. Weakest terms: customer non-solicit (F1 0.46, only 7 test examples) and volume limits (F1 0.51). Per-term numbers are in [`reports/cuad_metrics.json`](reports/cuad_metrics.json) and [`reports/real_contract_eval.json`](reports/real_contract_eval.json).
+
+| A real 1998 CNET contract | 26 key terms, located and explained |
+|---|---|
+| ![Real contract analysis](docs/images/real_contract.png) | ![Key terms tab](docs/images/key_terms.png) |
+
+**Send back a redline, not a report.** Each risky sentence is struck out and the safer wording inserted as a real Word tracked change. For a .docx upload the edits go into your original file with its formatting kept.
+
+![Word tracked changes](docs/images/word_redline.png)
 
 ---
 
@@ -37,11 +62,12 @@ Freelancers, consultants and small businesses sign contracts written by the othe
 1. **Reads the contract** (PDF, DOCX, TXT or pasted text) and splits it into numbered clauses.
 2. **Classifies every clause** (payment, IP, liability, termination and 13 other types).
 3. **Runs 28 explainable rules** that look for risky wording *and* for protective wording that cancels the risk, then checks for protections that are missing altogether.
-4. **Scores the contract 0-100** (Low / Moderate / High / Critical) and shows where the risk sits.
-5. **Tells you what to do**: for every issue, the exact sentence, why it matters, what to ask for, and replacement wording you can paste into an email.
-6. **Optionally asks Claude** for a plain-English summary, risks the rules missed, and a prioritised negotiation checklist.
+4. **Looks for 26 key terms** with a model trained on real contracts (non-compete, exclusivity, audit rights, change of control and more) and gives you a question to ask about each.
+5. **Scores the contract 0-100** (Low / Moderate / High / Critical) and shows where the risk sits.
+6. **Tells you what to do**: for every issue, the exact sentence, why it matters, what to ask for, and replacement wording you can paste into an email.
+7. **Optionally asks Claude** for a plain-English summary, risks the rules missed, and a prioritised negotiation checklist.
 
-The final output is an interactive report (see the screenshots below) plus a downloadable Markdown or JSON report.
+The final output is an interactive report (see the screenshots below) plus a downloadable Word redline, Markdown or JSON report.
 
 ## Tech stack
 
@@ -50,9 +76,10 @@ The final output is an interactive report (see the screenshots below) plus a dow
 | Language | Python 3.10+ |
 | Document parsing | `pypdf` (PDF), `python-docx` (Word), regex-based clause segmentation |
 | NLP | Weighted legal lexicon classifier, regex entity extraction (parties, dates, ₹/$ amounts, durations, governing law), rule engine with mitigators |
+| Machine learning | One logistic regression per term over word 1-2 grams (scikit-learn for training, NumPy only at runtime, 2 MB weights) |
 | LLM (optional) | Anthropic Claude (`claude-opus-5-5`) with JSON-schema structured output and offline fallback |
 | UI | Streamlit, Altair charts |
-| Quality | pytest (54 tests incl. a Streamlit app test), ruff, GitHub Actions CI on Python 3.10/3.12/3.13 |
+| Quality | pytest (73 tests incl. a Streamlit app test), ruff, GitHub Actions CI on Python 3.10/3.12/3.13 |
 | Delivery | CLI (`python -m contract_risk`), Python API, Streamlit Community Cloud |
 
 ## What it catches
@@ -78,7 +105,7 @@ Every finding comes with:
 
 ### Sample data
 
-Five synthetic contracts ship in [`data/samples/`](data/samples) (written for this project, covering Indian and international scenarios):
+One real contract (from CUAD) and five synthetic contracts ship in [`data/samples/`](data/samples) (written for this project, covering Indian and international scenarios):
 
 | Sample | Score | Level | Critical | High | Medium | Low |
 |---|---:|---|---:|---:|---:|---:|
@@ -92,9 +119,9 @@ The fair contracts score 0 and the one-sided ones score high: the rules check fo
 
 A full generated report for the riskiest sample is in [`docs/sample_report.md`](docs/sample_report.md).
 
-**Speed:** about 6 ms to analyse a typical 350-word contract on one CPU core (rules only, measured over 250 runs). The optional Claude review adds a single API call.
+**Speed:** about 0.2 seconds per real contract on one CPU core (average over the 102 test contracts). The optional Claude review adds a single API call.
 
-### Evaluation
+### Evaluation on synthetic clauses
 
 `python scripts/evaluate.py` scores the engine against hand-labelled data:
 
@@ -227,7 +254,20 @@ flowchart LR
 7. **Review (optional):** `llm.llm_review()` sends the contract and findings to Claude; any failure falls back to the rule summary.
 8. **Present:** Streamlit UI, CLI or `report.to_markdown()` / `AnalysisReport.to_dict()`.
 
+**Training the clause model**
+
+```bash
+git clone --depth 1 https://github.com/TheAtticusProject/cuad ../cuad
+pip install -r requirements-train.txt                              # Python 3.12+
+python scripts/train_clause_model.py --cuad ../cuad/data.zip       # about 3 minutes on 4 cores
+python scripts/evaluate_real.py --cuad ../cuad/data.zip
+```
+
+Contracts are cut into about 89,500 training passages with the same segmenter the app uses. Regularisation and the threshold for each term come from 5-fold cross-validation grouped by contract. Weights are saved as a plain `.npz`, so there is no pickle to trust or to break between versions.
+
 **Design choices**
+
+- **Rules first, model second.** Rules decide severity. The model only adds a medium finding for a non-compete or exclusivity clause when no rule saw one; its other terms are listed with a question and don't change the score.
 
 - **Explainable first.** Every flag traces back to a rule ID, a regex and a quoted sentence. A freelancer can check the reasoning instead of trusting a black box, and the LLM is an add-on rather than the foundation.
 - **Mitigators, not just triggers.** "Liability" isn't risky; "liability shall be unlimited" is. Rules are cancelled by protective language in the same clause, which is what keeps the balanced samples at 0.
@@ -253,22 +293,26 @@ contract_risk/
   classifier.py    clause-type classification
   extractors.py    entity and number extraction
   rules.py         risk rules and contract-level checks
+  clause_model.py  trained detector for 26 terms (NumPy inference)
+  redline.py       Word export with tracked changes
+  cuad.py          CUAD loader for training and evaluation
   scorer.py        risk score and levels
   llm.py           optional Claude review + offline fallback
   analyzer.py      analyze_text() / analyze_file() entry points
   report.py        Markdown report
   cli.py           command line interface
 app/streamlit_app.py
-data/samples/      5 synthetic contracts
+data/samples/      5 synthetic contracts + 1 real one
 data/labels/       gold labels for evaluation
-scripts/evaluate.py
-tests/             54 tests (parser, extractors, rules, analyzer, CLI, app, evaluation)
+scripts/           train_clause_model.py, evaluate_real.py, evaluate.py, screenshots.py
+reports/           metrics on real contracts
+tests/             73 tests (parser, extractors, rules, analyzer, CLI, app, evaluation)
 ```
 
 ## Development
 
 ```bash
-pytest -q                     # 54 tests, no network or API key needed
+pytest -q                     # 73 tests, no network or API key needed
 ruff check .
 python scripts/evaluate.py    # metrics + list of every miss
 ```
@@ -292,15 +336,15 @@ Add a labelled example to `data/labels/clause_benchmark.jsonl` and a test, and t
 - Rules are regex-based and English-only. Unusual drafting, tables and scanned PDFs (no OCR) can be missed.
 - Clause splitting relies on numbered sections; unnumbered documents are split by paragraph.
 - Rules take the view of the party *receiving* the contract (the freelancer, consultant or customer).
-- The evaluation data is small and synthetic.
+- The clause model learned from US-style commercial contracts filed with the SEC. Indian freelance agreements are written differently, so expect lower accuracy there.
+- The redline replaces the first risky sentence per rule and clause. Read the whole clause before sending it.
 
 ## Roadmap
 
 - OCR for scanned PDFs
-- Side-by-side redline (.docx with tracked changes) export
-- A small fine-tuned clause classifier trained on a public dataset such as CUAD, compared against the lexicon baseline
+- Compare with a fine-tuned transformer on the same CUAD split
 - Hindi contract support
 
 ## License
 
-MIT. Sample contracts are synthetic and free to reuse.
+MIT for the code and synthetic samples. The clause model is trained on, and `real_cnet_promotion_1998.txt` is taken from, CUAD v1 by The Atticus Project ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)): Hendrycks et al., *CUAD: An Expert-Annotated NLP Dataset for Legal Contract Review*, NeurIPS 2021.

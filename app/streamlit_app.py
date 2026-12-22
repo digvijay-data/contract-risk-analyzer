@@ -20,8 +20,10 @@ sys.path.insert(0, str(ROOT))
 
 from contract_risk import analyze_text  # noqa: E402
 from contract_risk.classifier import CLAUSE_LABELS  # noqa: E402
+from contract_risk.clause_model import TERMS  # noqa: E402
 from contract_risk.llm import llm_available  # noqa: E402
 from contract_risk.parser import load_text  # noqa: E402
+from contract_risk.redline import redline_docx  # noqa: E402
 from contract_risk.report import to_markdown  # noqa: E402
 from contract_risk.rules import CATEGORIES, KIND_LABELS  # noqa: E402
 
@@ -91,20 +93,25 @@ def gauge(score: int, level: str) -> alt.LayerChart:
 with st.sidebar:
     st.header("📄 Contract input")
     source = st.radio("Source", ["Sample contract", "Upload file", "Paste text"], label_visibility="collapsed")
-    text, name = "", ""
+    text, name, original_docx = "", "", None
     if source == "Sample contract":
         options = {
-            p.stem.replace("_", " ").title().replace("Saas", "SaaS").replace("Nda", "NDA"): p
+            p.stem.replace("_", " ").title().replace("Saas", "SaaS").replace("Nda", "NDA").replace("Cnet", "CNET"): p
             for p in sorted(SAMPLES.glob("*.txt"))
         }
         default = list(options).index("Freelance Web Dev Risky") if "Freelance Web Dev Risky" in options else 0
         choice = st.selectbox("Choose a sample", list(options), index=default)
         text, name = load_text(options[choice]), choice
-        st.caption("Samples are synthetic contracts written for this demo.")
+        if options[choice].stem.startswith("real_"):
+            st.caption("Real 1998 contract from SEC filings, via the CUAD dataset (CC BY 4.0).")
+        else:
+            st.caption("Synthetic contract written for this demo.")
     elif source == "Upload file":
         upload = st.file_uploader("PDF, DOCX or TXT", type=["pdf", "docx", "txt", "md"])
         if upload:
             text, name = load_text(upload.getvalue(), filename=upload.name), upload.name
+            if upload.name.lower().endswith(".docx"):
+                original_docx = upload.getvalue()
     else:
         text = st.text_area("Paste contract text", height=260)
         name = "Pasted contract"
@@ -167,8 +174,8 @@ with col_meta:
         elif report.review.source != "rules":
             st.caption(f"AI summary by {report.review.source}")
 
-tab_findings, tab_clauses, tab_chart, tab_negotiate, tab_export = st.tabs(
-    ["🚩 Findings", "📑 Clause explorer", "📊 Risk breakdown", "🤝 Negotiation", "⬇️ Export"]
+tab_findings, tab_terms, tab_clauses, tab_chart, tab_negotiate, tab_export = st.tabs(
+    ["🚩 Findings", "🔎 Key terms", "📑 Clause explorer", "📊 Risk breakdown", "🤝 Negotiation", "⬇️ Export"]
 )
 
 with tab_findings:
@@ -191,6 +198,28 @@ with tab_findings:
             f"{redline}</div>",
             unsafe_allow_html=True,
         )
+
+with tab_terms:
+    located = {}
+    for t in report.key_terms:
+        located.setdefault(t.key, []).append(t)
+    st.caption(f"A model trained on 408 real contracts looked for {len(TERMS)} terms and located {len(located)}. "
+               "A located term isn't necessarily bad: use the question to check it.")
+    for group in dict.fromkeys(t.group for t in TERMS):
+        present = [t for t in TERMS if t.group == group and t.key in located]
+        absent = [t.label for t in TERMS if t.group == group and t.key not in located]
+        st.markdown(f"##### {group}")
+        for term in present:
+            hits = sorted(located[term.key], key=lambda t: -t.confidence)
+            with st.expander(f"**{term.label}**  ·  {hits[0].clause_label}"
+                             + (f"  ·  +{len(hits) - 1} more" if len(hits) > 1 else "")):
+                st.markdown(f"**Check:** {term.question}")
+                for hit in hits[:3]:
+                    st.markdown(f'<div class="evidence">{html.escape(hit.passage)}</div>'
+                                f'<div class="muted">{html.escape(hit.clause_label)} · '
+                                f"{hit.confidence:.0%} confidence</div>", unsafe_allow_html=True)
+        if absent:
+            st.markdown(f'<div class="muted">Not found: {", ".join(absent)}</div>', unsafe_allow_html=True)
 
 with tab_clauses:
     st.caption("Each clause is classified by type; sentences that triggered a rule are highlighted.")
@@ -268,6 +297,14 @@ with tab_negotiate:
 with tab_export:
     st.markdown("Download the full report to share with a client, lawyer or teammate.")
     stem = Path(name).stem.replace(" ", "_").lower() or "contract"
+    redlined, counts = redline_docx(report, original_docx)
+    st.download_button("Word file with tracked changes (.docx)", redlined, type="primary",
+                       file_name=f"{stem}_redline.docx", use_container_width=True,
+                       mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+    st.caption(f"{counts['replaced']} risky sentence(s) replaced and {counts['added'] + counts['unplaced']} "
+               "proposed term(s) added, all as tracked changes the other side can accept or reject. "
+               + ("Edits are made in your original file." if original_docx else
+                  "Upload a .docx to get the edits inside your original file."))
     c1, c2 = st.columns(2)
     c1.download_button("Markdown report", to_markdown(report), file_name=f"{stem}_risk_report.md",
                        mime="text/markdown", use_container_width=True)

@@ -262,6 +262,22 @@ This services contract between Northwind Retail Pvt. Ltd. and Asha Verma has a c
 
 **Suggested wording:** _Overdue amounts accrue interest at 1.5% per month, and Contractor may suspend work until overdue invoices are paid._
 
+## Key terms located
+
+Found by a model trained on 408 real contracts. Being listed doesn't make a term bad.
+
+| Term | Where | Check |
+|---|---|---|
+| Limits on assignment | Section 12 - Assignment | Do you need consent to transfer or subcontract, and does the other side? |
+| Liability cap or exclusion | Section 9 - Liability | Is there a real cap, is it mutual, and is it at least 12 months of fees? |
+| Termination without cause | Section 10 - Termination | Can you leave on the same notice, and is finished work paid for? |
+| Governing law | Section 13 - Governing Law And Jurisdiction | Is it a place where you can afford to bring or defend a claim? |
+| IP ownership transfer | Section 4 - Intellectual Property | What transfers, when, and is it conditional on payment? |
+| No soliciting staff | Section 7 - Non-Solicitation | Is it mutual and limited in time? |
+| Non-compete | Section 6 - Non-Compete And Exclusivity | Who is restricted, for how long, and in which market? |
+| Exclusivity | Section 6 - Non-Compete And Exclusivity | Are you barred from other clients or suppliers, and what do you get in return? |
+| Liquidated damages | Section 3 - Late Delivery | How much is payable, what triggers it, and is there a maximum? |
+
 ## Negotiation checklist
 
 1. **Assignment of pre-existing IP and tools (Section 4 - Intellectual Property)**: Contractor retains all rights in pre-existing materials and tools, and grants Client a non-exclusive, perpetual licence to use them as incorporated in the deliverables.

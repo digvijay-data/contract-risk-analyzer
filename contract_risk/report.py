@@ -47,6 +47,17 @@ def to_markdown(report) -> str:
         if f.suggested_redline:
             lines += [f"**Suggested wording:** _{f.suggested_redline}_", ""]
 
+    if report.key_terms:
+        lines += ["## Key terms located", "",
+                  "Found by a model trained on 408 real contracts. Being listed doesn't make a term bad.", "",
+                  "| Term | Where | Check |", "|---|---|---|"]
+        seen = set()
+        for t in sorted(report.key_terms, key=lambda t: -t.confidence):
+            if t.key not in seen:
+                seen.add(t.key)
+                lines.append(f"| {t.label} | {t.clause_label.replace('|', '/')} | {t.question} |")
+        lines.append("")
+
     if report.review and report.review.additional_risks:
         lines += ["## Additional risks spotted by the AI review", ""]
         for r in report.review.additional_risks:

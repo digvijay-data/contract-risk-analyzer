@@ -33,10 +33,29 @@ PARTY_RE = re.compile(
     r"(?=\s*\(|\.\s*(?:\n|$)|\s*$)",
     re.IGNORECASE,
 )
+_LAW_VERB = r"(?:govern\w*|constru\w*|interpret\w*|enforced|subject to|in accordance with|according to|under)"
+_PLACE = r"(?P<law>[A-Z][A-Za-z.'\-]*(?:,? (?:of |and |the )*[A-Z][A-Za-z.'\-]*){0,5})"
+# "governed by ... the laws of the State of X": the verb and "laws of" may sit a clause apart.
 GOV_LAW_RE = re.compile(
-    r"governed by (?:and construed in accordance with )?the laws? of (?:the )?(?P<law>[A-Z][\w ,.]+?)"
-    r"(?:[.,;]| and\b)",
+    rf"(?i:{_LAW_VERB})[^;]{{0,220}}?\b(?i:laws?) (?i:and decisions )?(?i:of|in|in force in) (?i:the )?"
+    rf"(?:(?i:state|commonwealth|province|republic) (?i:of) )?{_PLACE}"
 )
+# "The Laws of the State of X ... shall govern"
+GOV_LAW_FRONT_RE = re.compile(
+    rf"\b(?i:laws?) (?i:of) (?i:the )?(?:(?i:state|commonwealth|province|republic) (?i:of) )?{_PLACE}"
+    r"[^;]{0,120}?(?i:shall|will) (?i:govern|apply|control)"
+)
+# "governed by English law", "under New York law"
+GOV_LAW_ADJ_RE = re.compile(
+    r"(?i:governed by|construed under|in accordance with|subject to) (?i:the )?"
+    r"(?P<law>PRC|[A-Z][a-z]+(?: [A-Z][a-z]+)?) (?i:laws?)\b"
+)
+_LAW_ALIASES = {"english": "England", "indian": "India", "swiss": "Switzerland", "german": "Germany",
+                "french": "France", "dutch": "Netherlands", "prc": "China",
+                "federal republic of germany": "Germany", "people's republic of china": "China",
+                "israeli": "Israel", "canadian": "Canada", "australian": "Australia"}
+_NOT_A_PLACE = {"domiciliary", "selling", "territory", "client", "applicable",
+                "federal", "such", "any", "bankruptcy", "securities", "copyright", "patent"}
 PAYMENT_DAYS_RE = re.compile(
     rf"within\s+(?P<n>{_NUM})\s*days?|payable\s+(?:with)?in\s+(?P<m>{_NUM})\s*days?"
     r"|\bnet[\s-]?(?P<k>\d{1,3})\b",
@@ -87,7 +106,42 @@ def payment_days(text: str) -> int | None:
     return max(values) if values else None
 
 
-def extract_entities(text: str, payment_text: str | None = None) -> ContractEntities:
+def _clean_place(raw: str) -> str | None:
+    place = re.split(r"\s+(?:without|and the (?:federal|united|parties)|applicable|excluding|except|regardless|"
+                     r"as|which|this|all|any|the parties)\b|\.\s", raw, maxsplit=1, flags=re.IGNORECASE)[0]
+    place = re.sub(r"(?:,? (?:of|and|the))+$", "", place.strip(" .,;"), flags=re.IGNORECASE).strip(" .,;")
+    if not place or place.split()[0].lower() in _NOT_A_PLACE:
+        return None
+    if place.lower() in _LAW_ALIASES:
+        return _LAW_ALIASES[place.lower()]
+    return place.title().replace(" Of ", " of ").replace(" And ", " and ") if place.isupper() else place
+
+
+def find_governing_law(text: str) -> str | None:
+    """Country or state whose law applies, or None when the contract doesn't say."""
+    text = re.sub(r"\s+", " ", text)
+    candidates: list[tuple[int, int, str]] = []
+    for pattern in (GOV_LAW_RE, GOV_LAW_FRONT_RE, GOV_LAW_ADJ_RE):
+        for match in pattern.finditer(text):
+            # "a corporation organized under the laws of Delaware" describes a party.
+            before = text[max(0, match.start() - 60): match.start() + 12].lower()
+            if re.search(r"organi[sz]ed|incorporated|existing|established|formed|registered", before):
+                continue
+            place = _clean_place(match.group("law"))
+            if not place:
+                continue
+            # Contracts mention many laws (export, tax, privacy). Prefer the sentence that
+            # says which law governs or construes *this agreement*.
+            around = text[max(0, match.start() - 160): match.end()].lower()
+            score = 2 * bool(re.search(r"govern|constru|interpret", match.group(0).lower()))
+            score += bool(re.search(r"this (?:\w+ ){0,3}(?:agreement|contract|amendment)|disputes?\b", around))
+            score -= 2 * place.lower().startswith(("united states", "u.s", "united nations"))
+            candidates.append((-score, match.start(), place))
+    return min(candidates)[2] if candidates else None
+
+
+def extract_entities(text: str, payment_text: str | None = None,
+                     governing_text: str | None = None) -> ContractEntities:
     entities = ContractEntities()
     head = text[:1500]
 
@@ -108,9 +162,7 @@ def extract_entities(text: str, payment_text: str | None = None) -> ContractEnti
 
     entities.payment_days = payment_days(payment_text if payment_text is not None else text)
 
-    law = GOV_LAW_RE.search(text)
-    if law:
-        entities.governing_law = re.sub(r"^(?:State|Province|Commonwealth) of ", "", law.group("law").strip())
+    entities.governing_law = find_governing_law(governing_text or text)
 
     durations: list[str] = []
     for m in DURATION_RE.finditer(text):
