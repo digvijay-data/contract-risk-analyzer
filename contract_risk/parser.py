@@ -19,8 +19,74 @@ _CAPS_HEADING = re.compile(r"^(?P<h>[A-Z][A-Z0-9 &,'/\-]{2,80}?)(?:[.:]\s+|\s*$)
 _TITLE_HEADING = re.compile(r"^(?P<h>[A-Z][A-Za-z&,'/\- ]{2,60}?)\.\s+(?=[A-Z\"(])")
 
 
+# A page with less text than this is treated as a scan.
+_MIN_PAGE_CHARS = 25
+_OCR_DPI = 300
+
+
+class ScannedPDFError(ValueError):
+    """The PDF is a scan and the OCR tools needed to read it aren't available."""
+
+
+def _ocr_pages(data: bytes, pages: list[int]) -> dict[int, str]:
+    """Read scanned pages with Tesseract. Page number -> text."""
+    try:
+        import pypdfium2
+        import pytesseract
+
+        pytesseract.get_tesseract_version()
+    except Exception as exc:  # package missing, or the tesseract program isn't installed
+        raise ScannedPDFError(
+            f"{len(pages)} page(s) of this PDF are scanned images. Install Tesseract to read them "
+            "(apt install tesseract-ocr, brew install tesseract, or the Windows installer), or upload "
+            "a Word or text version."
+        ) from exc
+    document = pypdfium2.PdfDocument(data)
+    try:
+        return {
+            n: pytesseract.image_to_string(document[n].render(scale=_OCR_DPI / 72, grayscale=True).to_pil())
+            for n in pages
+        }
+    finally:
+        document.close()
+
+
+def _pdf_text(data: bytes) -> str:
+    from pypdf import PdfReader
+
+    pages = [page.extract_text() or "" for page in PdfReader(io.BytesIO(data)).pages]
+    scanned = [n for n, text in enumerate(pages) if len(text.strip()) < _MIN_PAGE_CHARS]
+    # Without OCR, a stray blank page is fine but a mostly scanned contract must not pass as "no risks".
+    if scanned:
+        try:
+            for n, text in _ocr_pages(data, scanned).items():
+                pages[n] = text
+        except ScannedPDFError:
+            if len(scanned) * 2 >= len(pages):
+                raise
+    return "\n".join(pages)
+
+
+def _docx_text(data: bytes) -> str:
+    """Paragraphs and tables in reading order (fees and milestones often sit in a table)."""
+    import docx
+    from docx.table import Table
+
+    lines = []
+    for block in docx.Document(io.BytesIO(data)).iter_inner_content():
+        if isinstance(block, Table):
+            for row in block.rows:
+                cells = list(dict.fromkeys(cell.text.strip() for cell in row.cells))  # merged cells repeat
+                lines.append(" | ".join(c for c in cells if c))
+        else:
+            lines.append(block.text)
+    return "\n".join(lines)
+
+
 def load_text(source: str | Path | bytes, filename: str | None = None) -> str:
     """Return plain text from a .txt/.md/.pdf/.docx path or raw bytes.
+
+    Scanned PDF pages are read with OCR.
 
     ``filename`` is required when ``source`` is bytes so the format can be inferred.
     """
@@ -33,15 +99,9 @@ def load_text(source: str | Path | bytes, filename: str | None = None) -> str:
     suffix = Path(filename or "").suffix.lower()
 
     if suffix == ".pdf":
-        from pypdf import PdfReader
-
-        reader = PdfReader(io.BytesIO(data))
-        text = "\n".join(page.extract_text() or "" for page in reader.pages)
+        text = _pdf_text(data)
     elif suffix == ".docx":
-        import docx
-
-        document = docx.Document(io.BytesIO(data))
-        text = "\n".join(p.text for p in document.paragraphs)
+        text = _docx_text(data)
     else:
         text = data.decode("utf-8", errors="replace")
     return normalize(text)

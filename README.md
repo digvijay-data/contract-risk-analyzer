@@ -2,10 +2,10 @@
 
 **Upload a contract and get a clause-by-clause risk report in seconds, with the reason each clause is risky and wording you can send back to the other side.**
 
-Built for freelancers, consultants and small businesses who get sent contracts they can't afford to have a lawyer read line by line. It reads PDF, DOCX or text, splits the contract into clauses, classifies each one, runs 28 explainable risk rules plus "missing protection" checks, and produces a 0-100 risk score. A clause model trained on **408 real commercial contracts** catches wording the rules miss, and the suggested edits export as **Word tracked changes**. An optional Claude layer adds a plain-English summary, extra risks the rules missed, and a negotiation checklist. Without an API key it still works fully offline.
+Built for freelancers, consultants and small businesses who get sent contracts they can't afford to have a lawyer read line by line. It reads PDF (including scans), DOCX or text, splits the contract into clauses, classifies each one, runs 28 explainable risk rules plus "missing protection" checks, and produces a 0-100 risk score. A clause model trained on **408 real commercial contracts** catches wording the rules miss, and the suggested edits export as **Word tracked changes**. An optional Claude layer adds a plain-English summary, extra risks the rules missed, and a negotiation checklist. Without an API key it still works fully offline.
 
 [![Live demo](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://contract-risk-analyzer.streamlit.app)
-![Tests](https://img.shields.io/badge/tests-73%20passing-brightgreen) ![Python](https://img.shields.io/badge/python-3.10%2B-blue) ![Streamlit](https://img.shields.io/badge/UI-Streamlit-FF4B4B) ![Claude](https://img.shields.io/badge/LLM-Claude%20(optional)-D97757) ![License](https://img.shields.io/badge/license-MIT-lightgrey)
+![Tests](https://img.shields.io/badge/tests-85%20passing-brightgreen) ![Python](https://img.shields.io/badge/python-3.10%2B-blue) ![Streamlit](https://img.shields.io/badge/UI-Streamlit-FF4B4B) ![Claude](https://img.shields.io/badge/LLM-Claude%20(optional)-D97757) ![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
 **[🚀 Live demo](https://contract-risk-analyzer.streamlit.app)** · [Problem](#the-problem) · [Solution](#how-it-solves-it) · [Tech stack](#tech-stack) · [Results](#results--performance) · [Architecture](#architecture) · [Run it](#quick-start) · [Deploy](#deploy-your-own-live-demo)
 
@@ -36,6 +36,22 @@ Version 1 was only checked on contracts written for this project. Version 2 is s
 | All 26 terms, contract level | not available | **precision 0.87, recall 0.85, F1 0.86** |
 
 The higher recall has a cost: 8 of the 28 contracts flagged for a non-compete and 5 of the 35 flagged for exclusivity did not have one, so the app shows the sentence and a confidence for you to check. When a term is found in a contract that has it, the highlighted passage is the right one 91% of the time. Weakest terms: customer non-solicit (F1 0.46, only 7 test examples) and volume limits (F1 0.51). Per-term numbers are in [`reports/cuad_metrics.json`](reports/cuad_metrics.json) and [`reports/real_contract_eval.json`](reports/real_contract_eval.json).
+
+### How many flags are real?
+
+The rules used to score 100% precision on the synthetic clauses below. On real contracts they did not: only 1 flag in 3 was genuine, because long real clauses mention "immediately", "assignment" or "sole discretion" for ordinary reasons. Version 3 checks the sentence that matched, not the whole clause, and ignores mutual wording, contents pages and indemnities limited to a party's own fault.
+
+| Every rule flag, checked sentence by sentence | Flags | Genuine | Precision |
+|---|---:|---:|---:|
+| Version 2, 102 CUAD test contracts | 206 | 69 | 33% |
+| Version 3, same contracts, first run | 100 | 59 | 59% |
+| **Version 3 after one more round, 102 other contracts not used for the edits** | 98 | 69 | **70%** |
+
+So about 3 flags in 10 still need to be waved away on a long commercial contract. Automatic renewal, jury waivers, penalties and warranty disclaimers are reliable. Broad indemnity, long payment window and subjective acceptance are the weak ones. The stricter rules also miss some genuine risks version 2 caught: 18 of its 69 on the test contracts. A few bugs found in the last round were fixed afterwards and are not in these numbers.
+
+The labels were made with the help of a language model against a fixed definition per rule, not by a lawyer. All 368 sentences are in [`data/labels/real_rule_findings.jsonl`](data/labels/real_rule_findings.jsonl), and `python scripts/evaluate_rules.py` reproduces the table.
+
+**Scanned PDFs** are read with Tesseract OCR. I printed the six sample contracts to slightly rotated, noisy page images: 45 of 46 findings were the same as from the text, at about 2 seconds a page. If Tesseract isn't installed the app says so instead of showing an empty "low risk" report.
 
 | A real 1998 CNET contract | 26 key terms, located and explained |
 |---|---|
@@ -74,12 +90,12 @@ The final output is an interactive report (see the screenshots below) plus a dow
 | Layer | Tools |
 |---|---|
 | Language | Python 3.10+ |
-| Document parsing | `pypdf` (PDF), `python-docx` (Word), regex-based clause segmentation |
+| Document parsing | `pypdf` (PDF), Tesseract OCR via `pypdfium2` (scans), `python-docx` (Word, including tables), regex-based clause segmentation |
 | NLP | Weighted legal lexicon classifier, regex entity extraction (parties, dates, ₹/$ amounts, durations, governing law), rule engine with mitigators |
 | Machine learning | One logistic regression per term over word 1-2 grams (scikit-learn for training, NumPy only at runtime, 2 MB weights) |
 | LLM (optional) | Anthropic Claude (`claude-opus-5-5`) with JSON-schema structured output and offline fallback |
 | UI | Streamlit, Altair charts |
-| Quality | pytest (73 tests incl. a Streamlit app test), ruff, GitHub Actions CI on Python 3.10/3.12/3.13 |
+| Quality | pytest (85 tests incl. a Streamlit app test), ruff, GitHub Actions CI on Python 3.10/3.12/3.13 |
 | Delivery | CLI (`python -m contract_risk`), Python API, Streamlit Community Cloud |
 
 ## What it catches
@@ -131,7 +147,7 @@ A full generated report for the riskiest sample is in [`docs/sample_report.md`](
 | Clause benchmark, first run | 40 | 75% | 100% | 79% | 0.88 |
 | Clause benchmark, after error analysis | 40 | 95% | 100% | 100% | 1.00 |
 
-The clause benchmark ([`data/labels/clause_benchmark.jsonl`](data/labels/clause_benchmark.jsonl)) is 40 standalone clauses with no headings and different wording from the samples, labelled before the rules were run on them. The **first-run numbers are the honest held-out result**. I then used the misses for error analysis (vocabulary gaps such as "one hundred and twenty days", "Net 45", "reserves the right to amend", "without the Contractor's consent") and fixed them, so the second row is no longer a held-out measurement. Both datasets are small and synthetic; treat these as regression tests, not a claim of production accuracy. Precision stayed at 100% throughout, which was the design goal: a false alarm costs trust faster than a miss.
+The clause benchmark ([`data/labels/clause_benchmark.jsonl`](data/labels/clause_benchmark.jsonl)) is 40 standalone clauses with no headings and different wording from the samples, labelled before the rules were run on them. The **first-run numbers are the honest held-out result**. I then used the misses for error analysis (vocabulary gaps such as "one hundred and twenty days", "Net 45", "reserves the right to amend", "without the Contractor's consent") and fixed them, so the second row is no longer a held-out measurement. Both datasets are small and synthetic; treat these as regression tests, not a claim of production accuracy. Precision here is 100%, but on real contracts it is much lower: see [How many flags are real?](#how-many-flags-are-real)
 
 ## Screenshots
 
@@ -161,6 +177,8 @@ pip install -r requirements.txt
 
 streamlit run app/streamlit_app.py
 ```
+
+To read scanned PDFs, also install Tesseract (`apt install tesseract-ocr` or `brew install tesseract`; Streamlit Cloud picks it up from `packages.txt`).
 
 Then pick a sample contract, upload your own PDF/DOCX/TXT, or paste text.
 
@@ -245,11 +263,11 @@ flowchart LR
 
 ### Workflow
 
-1. **Ingest:** `parser.load_text()` extracts text from PDF/DOCX/TXT and normalises quotes and whitespace.
+1. **Ingest:** `parser.load_text()` extracts text from PDF/DOCX/TXT (OCR for scanned pages) and normalises quotes and whitespace.
 2. **Segment:** `parser.split_clauses()` splits on `1.`, `4.2`, `Section 5`, `Article IV`, and separates headings from body text.
 3. **Classify:** `classifier.classify_clause()` scores each clause against heading terms (×3) and body phrases (×1).
 4. **Extract:** `extractors.extract_entities()` pulls parties, effective date, amounts, payment window and governing law.
-5. **Detect:** `rules.evaluate_clause()` fires rules whose trigger matches and no mitigator does; severity can depend on parsed numbers (e.g. 60 vs 90 days). `rules.contract_rules()` adds whole-contract checks.
+5. **Detect:** `rules.evaluate_clause()` fires rules whose trigger matches, when the sentence is on topic and no mitigator applies; severity can depend on parsed numbers (e.g. 60 vs 90 days). `rules.contract_rules()` adds whole-contract checks.
 6. **Score:** `scorer.score_findings()` turns severity points into a 0-100 score.
 7. **Review (optional):** `llm.llm_review()` sends the contract and findings to Claude; any failure falls back to the rule summary.
 8. **Present:** Streamlit UI, CLI or `report.to_markdown()` / `AnalysisReport.to_dict()`.
@@ -304,15 +322,15 @@ contract_risk/
 app/streamlit_app.py
 data/samples/      5 synthetic contracts + 1 real one
 data/labels/       gold labels for evaluation
-scripts/           train_clause_model.py, evaluate_real.py, evaluate.py, screenshots.py
+scripts/           train_clause_model.py, evaluate_real.py, evaluate_rules.py, evaluate.py, screenshots.py
 reports/           metrics on real contracts
-tests/             73 tests (parser, extractors, rules, analyzer, CLI, app, evaluation)
+tests/             85 tests (parser, extractors, rules, analyzer, CLI, app, evaluation)
 ```
 
 ## Development
 
 ```bash
-pytest -q                     # 73 tests, no network or API key needed
+pytest -q                     # 85 tests, no network or API key needed
 ruff check .
 python scripts/evaluate.py    # metrics + list of every miss
 ```
@@ -333,7 +351,7 @@ Add a labelled example to `data/labels/clause_benchmark.jsonl` and a test, and t
 
 ## Limitations
 
-- Rules are regex-based and English-only. Unusual drafting, tables and scanned PDFs (no OCR) can be missed.
+- Rules are regex-based and English-only. Unusual drafting and poor scans can be missed, and about 3 in 10 flags on long commercial contracts are false alarms.
 - Clause splitting relies on numbered sections; unnumbered documents are split by paragraph.
 - Rules take the view of the party *receiving* the contract (the freelancer, consultant or customer).
 - The clause model learned from US-style commercial contracts filed with the SEC. Indian freelance agreements are written differently, so expect lower accuracy there.
@@ -341,7 +359,6 @@ Add a labelled example to `data/labels/clause_benchmark.jsonl` and a test, and t
 
 ## Roadmap
 
-- OCR for scanned PDFs
 - Compare with a fine-tuned transformer on the same CUAD split
 - Hindi contract support
 

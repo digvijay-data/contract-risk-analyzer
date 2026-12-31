@@ -1,0 +1,239 @@
+{
+  "cuad_test/v2": {
+    "flags": 206,
+    "genuine": 69,
+    "precision": 0.335,
+    "by_rule": {
+      "ASSIGNMENT_ONE_SIDED": {
+        "genuine": 2,
+        "flags": 9
+      },
+      "AUTO_RENEWAL": {
+        "genuine": 10,
+        "flags": 11
+      },
+      "CONFIDENTIALITY_PERPETUAL": {
+        "genuine": 0,
+        "flags": 6
+      },
+      "EXCLUSIVITY": {
+        "genuine": 0,
+        "flags": 1
+      },
+      "INDEMNITY_BROAD": {
+        "genuine": 12,
+        "flags": 45
+      },
+      "IP_BEFORE_PAYMENT": {
+        "genuine": 0,
+        "flags": 24
+      },
+      "JURY_CLASS_WAIVER": {
+        "genuine": 18,
+        "flags": 24
+      },
+      "LIABILITY_LOW_CAP": {
+        "genuine": 2,
+        "flags": 2
+      },
+      "LIABILITY_UNLIMITED": {
+        "genuine": 0,
+        "flags": 1
+      },
+      "NON_COMPETE": {
+        "genuine": 4,
+        "flags": 8
+      },
+      "NON_SOLICIT": {
+        "genuine": 2,
+        "flags": 3
+      },
+      "NOTICE_ASYMMETRY": {
+        "genuine": 0,
+        "flags": 1
+      },
+      "NO_PAY_ON_TERMINATION": {
+        "genuine": 2,
+        "flags": 4
+      },
+      "PAY_LONG_WINDOW": {
+        "genuine": 2,
+        "flags": 18
+      },
+      "PAY_SUBJECTIVE_ACCEPTANCE": {
+        "genuine": 2,
+        "flags": 16
+      },
+      "PENALTY_DELAY": {
+        "genuine": 9,
+        "flags": 22
+      },
+      "PORTFOLIO_BAN": {
+        "genuine": 0,
+        "flags": 1
+      },
+      "TERMINATION_AT_WILL_ONE_SIDED": {
+        "genuine": 1,
+        "flags": 3
+      },
+      "UNILATERAL_AMENDMENT": {
+        "genuine": 0,
+        "flags": 1
+      },
+      "UNLIMITED_REVISIONS": {
+        "genuine": 0,
+        "flags": 1
+      },
+      "WARRANTY_DISCLAIMER": {
+        "genuine": 3,
+        "flags": 5
+      }
+    }
+  },
+  "cuad_test/v3": {
+    "flags": 100,
+    "genuine": 59,
+    "precision": 0.59,
+    "by_rule": {
+      "ASSIGNMENT_ONE_SIDED": {
+        "genuine": 2,
+        "flags": 9
+      },
+      "AUTO_RENEWAL": {
+        "genuine": 10,
+        "flags": 10
+      },
+      "INDEMNITY_BROAD": {
+        "genuine": 7,
+        "flags": 17
+      },
+      "IP_BEFORE_PAYMENT": {
+        "genuine": 0,
+        "flags": 1
+      },
+      "JURY_CLASS_WAIVER": {
+        "genuine": 18,
+        "flags": 24
+      },
+      "LIABILITY_LOW_CAP": {
+        "genuine": 2,
+        "flags": 2
+      },
+      "NON_COMPETE": {
+        "genuine": 5,
+        "flags": 9
+      },
+      "NON_SOLICIT": {
+        "genuine": 2,
+        "flags": 3
+      },
+      "NOTICE_ASYMMETRY": {
+        "genuine": 0,
+        "flags": 1
+      },
+      "NO_PAY_ON_TERMINATION": {
+        "genuine": 2,
+        "flags": 2
+      },
+      "PAY_LONG_WINDOW": {
+        "genuine": 2,
+        "flags": 8
+      },
+      "PAY_SUBJECTIVE_ACCEPTANCE": {
+        "genuine": 1,
+        "flags": 2
+      },
+      "PENALTY_DELAY": {
+        "genuine": 3,
+        "flags": 4
+      },
+      "TERMINATION_AT_WILL_ONE_SIDED": {
+        "genuine": 1,
+        "flags": 3
+      },
+      "UNILATERAL_AMENDMENT": {
+        "genuine": 0,
+        "flags": 1
+      },
+      "WARRANTY_DISCLAIMER": {
+        "genuine": 4,
+        "flags": 4
+      }
+    }
+  },
+  "cuad_train_fresh/v3": {
+    "flags": 98,
+    "genuine": 69,
+    "precision": 0.704,
+    "by_rule": {
+      "ASSIGNMENT_ONE_SIDED": {
+        "genuine": 3,
+        "flags": 5
+      },
+      "AUTO_RENEWAL": {
+        "genuine": 19,
+        "flags": 19
+      },
+      "EXCLUSIVITY": {
+        "genuine": 0,
+        "flags": 1
+      },
+      "INDEMNITY_BROAD": {
+        "genuine": 5,
+        "flags": 10
+      },
+      "IP_BEFORE_PAYMENT": {
+        "genuine": 0,
+        "flags": 4
+      },
+      "IP_PREEXISTING": {
+        "genuine": 0,
+        "flags": 1
+      },
+      "JURY_CLASS_WAIVER": {
+        "genuine": 14,
+        "flags": 17
+      },
+      "LIABILITY_LOW_CAP": {
+        "genuine": 0,
+        "flags": 1
+      },
+      "NON_COMPETE": {
+        "genuine": 3,
+        "flags": 4
+      },
+      "NON_SOLICIT": {
+        "genuine": 2,
+        "flags": 3
+      },
+      "NO_PAY_ON_TERMINATION": {
+        "genuine": 0,
+        "flags": 1
+      },
+      "PAY_LONG_WINDOW": {
+        "genuine": 2,
+        "flags": 7
+      },
+      "PAY_SUBJECTIVE_ACCEPTANCE": {
+        "genuine": 0,
+        "flags": 3
+      },
+      "PENALTY_DELAY": {
+        "genuine": 6,
+        "flags": 6
+      },
+      "TERMINATION_AT_WILL_ONE_SIDED": {
+        "genuine": 0,
+        "flags": 1
+      },
+      "UNILATERAL_AMENDMENT": {
+        "genuine": 3,
+        "flags": 3
+      },
+      "WARRANTY_DISCLAIMER": {
+        "genuine": 12,
+        "flags": 12
+      }
+    }
+  }
+}

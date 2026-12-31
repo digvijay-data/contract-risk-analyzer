@@ -78,3 +78,25 @@ def test_foreign_law_flag_is_configurable():
                for f in contract_rules(text, [], "India", "Singapore"))
     assert not any(f.rule_id == "FOREIGN_GOVERNING_LAW"
                    for f in contract_rules(text, [], None, "Singapore"))
+
+
+@pytest.mark.parametrize(("rule", "sentence"), [
+    # Real wording from commercial contracts that used to raise a false alarm.
+    ("IP_BEFORE_PAYMENT", "Either party may terminate immediately if the other makes an assignment for creditors "
+                          "or a receiver takes its property."),
+    ("PAY_SUBJECTIVE_ACCEPTANCE", "Company may approve or reject uses of its trademarks in its sole discretion."),
+    ("CONFIDENTIALITY_PERPETUAL", "Licensor grants a perpetual license to confidential manufacturing know-how."),
+    ("LIABILITY_LOW_CAP", "Liability shall not exceed the fees paid in the preceding 12 months."),
+    ("LIABILITY_UNLIMITED", "Person means any corporation, trust or unlimited liability company."),
+    ("INDEMNITY_BROAD", "Agent shall indemnify Company from any and all losses arising from Agent's breach."),
+    ("ASSIGNMENT_ONE_SIDED", "Either party may assign this Agreement without consent to an affiliate."),
+    ("PENALTY_DELAY", "The parties may end this Agreement without payment of any penalty if approval is late."),
+])
+def test_fair_real_wording_is_not_flagged(rule, sentence):
+    clause = Clause(0, "1", None, sentence, 0, len(sentence))
+    assert rule not in {f.rule_id for f in evaluate_clause(clause)}
+
+
+def test_wider_indemnity_is_still_flagged_when_breach_is_also_mentioned():
+    text = "Vendor shall indemnify Client from any and all losses arising from breach or any act or omission of Vendor."
+    assert "INDEMNITY_BROAD" in {f.rule_id for f in evaluate_clause(Clause(0, "1", None, text, 0, len(text)))}

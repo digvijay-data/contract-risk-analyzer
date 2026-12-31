@@ -46,6 +46,11 @@ def evidence_sentence(text: str, match: re.Match) -> str:
     return text[max(0, match.start() - 80): match.end() + 80].strip()
 
 
+def _is_contents_list(sentence: str) -> bool:
+    """A table of contents ('10.6 Waiver of Jury ..... 34') names clauses without agreeing to them."""
+    return bool(re.search(r"\.{5,}", sentence)) or len(re.findall(r"\b\d{1,2}\.\d{1,2}\b", sentence)) >= 5
+
+
 @dataclass
 class Rule:
     id: str
@@ -57,15 +62,23 @@ class Rule:
     recommendation: str
     suggested_redline: str | None = None
     mitigators: tuple[str, ...] = ()
-    require_all: tuple[str, ...] = ()
+    # Checked on the sentence that matched, not the whole clause: every ``needs`` pattern must be
+    # there and no ``unless`` pattern may be. Real contracts pack many topics into one clause.
+    needs: tuple[str, ...] = ()
+    unless: tuple[str, ...] = ()
     clause_types: tuple[str, ...] | None = None
     _compiled: list[re.Pattern] = field(default_factory=list, init=False, repr=False)
 
     def __post_init__(self) -> None:
         flags = re.IGNORECASE | re.DOTALL
-        self._compiled = [re.compile(t, flags) for t in self.triggers]
-        self._mitigators = [re.compile(m, flags) for m in self.mitigators]
-        self._required = [re.compile(r, flags) for r in self.require_all]
+        def compile_all(patterns: tuple[str, ...]) -> list[re.Pattern]:
+            # PDF lines break anywhere, so a space in a pattern also matches a line break.
+            return [re.compile(p.replace(" ", r"\s"), flags) for p in patterns]
+
+        self._compiled = compile_all(self.triggers)
+        self._mitigators = compile_all(self.mitigators)
+        self._needs = compile_all(self.needs)
+        self._unless = compile_all(self.unless)
 
     def evaluate(self, clause: Clause) -> Finding | None:
         if self.clause_types and clause.clause_type not in self.clause_types:
@@ -73,34 +86,37 @@ class Rule:
         text = clause.text
         if any(m.search(text) for m in self._mitigators):
             return None
-        if not all(r.search(text) for r in self._required):
-            return None
         for pattern in self._compiled:
-            match = pattern.search(text)
-            if not match:
-                continue
-            severity = self.severity(text, match) if callable(self.severity) else self.severity
-            if severity is None:
-                return None
-            return Finding(
-                rule_id=self.id,
-                title=self.title,
-                category=self.category,
-                severity=severity,
-                explanation=self.explanation,
-                recommendation=self.recommendation,
-                suggested_redline=self.suggested_redline,
-                clause_index=clause.index,
-                clause_label=clause.label,
-                evidence=evidence_sentence(text, match),
-            )
+            for match in pattern.finditer(text):
+                sentence = evidence_sentence(text, match)
+                if _is_contents_list(sentence):
+                    continue
+                if not all(r.search(sentence) for r in self._needs):
+                    continue
+                if any(r.search(sentence) for r in self._unless):
+                    continue
+                severity = self.severity(text, match) if callable(self.severity) else self.severity
+                if severity is None:
+                    continue
+                return Finding(
+                    rule_id=self.id,
+                    title=self.title,
+                    category=self.category,
+                    severity=severity,
+                    explanation=self.explanation,
+                    recommendation=self.recommendation,
+                    suggested_redline=self.suggested_redline,
+                    clause_index=clause.index,
+                    clause_label=clause.label,
+                    evidence=sentence,
+                )
         return None
 
 
 # --- severity helpers -----------------------------------------------------------------
 
 def _payment_window(text: str, _match: re.Match) -> Severity | None:
-    days = payment_days(text)
+    days = payment_days(evidence_sentence(text, _match))
     if days is None or days <= 45:
         return None
     return Severity.HIGH if days > 60 else Severity.MEDIUM
@@ -132,6 +148,29 @@ def _renewal_notice(text: str, _match: re.Match) -> Severity:
     return Severity.LOW
 
 
+_INDEMNITOR = re.compile(r"(\w+)\s+(?:shall|will|agrees? to)\s+(?:\w+,? (?:and )?){0,4}indemnify", re.IGNORECASE)
+
+
+_OWN_FAULT = re.compile(r"negligen|misconduct|\bbreach|infring|misappropriat|untrue|misrepresent|"
+                        r"false statement|violation|"
+                        r"failure (?:to|of|by)", re.IGNORECASE)
+_ANY_FAULT = re.compile(r"any (?:alleged )?(?:act|action)s?,? or (?:omission|failure)|"
+                        r"regardless of (?:how|the|cause)|however caused|"
+                        r"in connection with (?:the )?performance|exercise by|any claim (?:related|relating) to|"
+                        r"whether or not caused", re.IGNORECASE)
+
+
+def _indemnity_severity(text: str, match: re.Match) -> Severity | None:
+    # Two different parties indemnifying each other in the same clause is a mutual indemnity.
+    if len({m.group(1).lower() for m in _INDEMNITOR.finditer(text)}) >= 2:
+        return None
+    # Tied to that party's own fault it is the normal, fair kind, unless a wider ground is added.
+    sentence = evidence_sentence(text, match)
+    if _OWN_FAULT.search(sentence) and not _ANY_FAULT.search(sentence):
+        return None
+    return Severity.CRITICAL if re.search(r"regardless of (?:the )?cause", text, re.I) else Severity.HIGH
+
+
 _NOTICE_PAIR = re.compile(
     r"(?P<party>[A-Z][a-z]+) may terminate[^.]*?(?:on|upon|with|by giving)\s+"
     r"(?P<n>[\w]+(?:\s*\(\d+\))?)\s+days",
@@ -141,6 +180,8 @@ _NOTICE_PAIR = re.compile(
 def _notice_asymmetry(text: str, _match: re.Match) -> Severity | None:
     periods: dict[str, int] = {}
     for m in _NOTICE_PAIR.finditer(text):
+        if m.group("party") == "Party":  # "Either Party may terminate" is mutual
+            continue
         n = parse_number(m.group("n"))
         if n:
             periods[m.group("party")] = n
@@ -161,11 +202,16 @@ RULES: tuple[Rule, ...] = (
         "Negotiate Net 15 or Net 30, ideally with an upfront deposit and milestone payments.",
         "Invoices are payable within fifteen (15) days of receipt.",
         clause_types=("payment",),
+        needs=(r"\bpa(?:y|yable|yment|id)\b|invoice|\bnet\b",),
+        unless=(r"\bcur(?:e|ed|ing)\b|default|statement|\baudit|shortfall|deficien|repair|\bship|buy-?out|"
+                r"right to (?:make|purchase)|to purchase|severance|employment|dividend|franchise agreement|"
+                r"prior to the expir",),
     ),
     Rule(
         "PAY_SUBJECTIVE_ACCEPTANCE", "Payment depends on subjective approval", "financial",
         Severity.HIGH,
-        (r"(?:acceptance|approv\w+|satisf\w+)[^.]*sole discretion", r"sole discretion[^.]*accept",
+        (r"\b(?:accept(?:ance|ed)?|approv\w+|satisf\w+)[^.;]{0,90}sole discretion",
+         r"sole discretion[^.;]{0,60}\baccept",
          r"withhold payment", r"unreasonably deems", r"pay[- ]when[- ]paid"),
         "The other side can delay or refuse payment by simply not 'accepting' the work. There "
         "is no objective acceptance test or deemed-acceptance period.",
@@ -173,6 +219,9 @@ RULES: tuple[Rule, ...] = (
         "reasons is received within a short window (e.g. 5 business days).",
         "Deliverables are deemed accepted unless Client gives written notice of a material "
         "non-conformity with the Statement of Work within five (5) business days of delivery.",
+        needs=(r"expense|deliverable|milestone|invoice|payment|\bpay\b|\bwork\b",),
+        unless=(r"disput|claim, demand|neither party may|either party may|franchis|payments? in a manner|"
+                r"trademark|\blogos?\b|advertis|assign(?:ment|s)?\b|sublicens|confidential|disclos",),
     ),
     Rule(
         "UNLIMITED_REVISIONS", "Unlimited revisions / unpaid scope changes", "financial",
@@ -186,6 +235,7 @@ RULES: tuple[Rule, ...] = (
         "The fee includes up to two (2) rounds of revisions. Additional revisions or scope "
         "changes will be billed at the agreed hourly rate under a written change order.",
         mitigators=(r"change order", r"quoted separately", r"billed (?:separately|at)"),
+        needs=(r"revis|chang|scope|satisfied|modif|additional work|rework",),
     ),
     Rule(
         "PENALTY_DELAY", "Delay penalties / liquidated damages", "financial",
@@ -200,6 +250,11 @@ RULES: tuple[Rule, ...] = (
         "Any delay credits shall not exceed ten percent (10%) of the fee for the affected "
         "milestone and shall not apply to delays caused by Client.",
         mitigators=(r"(?:shall not|not to) exceed", r"capped at"),
+        needs=(r"delay|\blate\b|fail|overdue|miss(?:es|ed)?\b|not (?:completed?|delivered)|deadline|breach|"
+               r"each day|per day|per week|daily|terminat",),
+        unless=(r"without (?:the )?(?:payment of )?(?:any )?(?:\w+ )?penalt", r"no penalt",
+                r"penalt(?:y|ies) of (?:perjury|law)",
+                r"indemnif|\btax(?:es)?\b|insurance|requir(?:ing|es?) |prohibit|remed"),
     ),
     Rule(
         "PRICE_INCREASE", "Unilateral price increases", "financial", Severity.MEDIUM,
@@ -224,6 +279,7 @@ RULES: tuple[Rule, ...] = (
         "Each party's aggregate liability shall not exceed the total fees paid under this "
         "Agreement.",
         mitigators=(r"neither party shall be liable", r"aggregate liability[^.]*not exceed"),
+        unless=(r"unlimited liability compan",),
     ),
     Rule(
         "LIABILITY_ONE_SIDED", "One-sided liability exclusion", "liability", Severity.HIGH,
@@ -237,9 +293,9 @@ RULES: tuple[Rule, ...] = (
     Rule(
         "LIABILITY_LOW_CAP", "Very low liability cap for the other side", "liability",
         Severity.MEDIUM,
-        (r"(?:liability|liable)[^.]*(?:not )?exceed[^.]*(?:one|1|two|2|three|3)\s*(?:\(\d\)\s*)?"
+        (r"(?:liability|liable)[^.]*(?:not )?exceed[^.]*\b(?:one|1|two|2|three|3)\s*(?:\(\d\)\s*)?"
          r"months?",
-         r"(?:liability|liable)[^.]*limited to[^.]*(?:one|1|two|2|three|3)\s*(?:\(\d\)\s*)?months?"),
+         r"(?:liability|liable)[^.]*limited to[^.]*\b(?:one|1|two|2|three|3)\s*(?:\(\d\)\s*)?months?"),
         "The other side's liability is capped at a tiny amount (a month or so of fees), which "
         "may not cover a real data or service failure.",
         "Ask for a cap of at least 12 months of fees, with carve-outs for data breaches, "
@@ -258,10 +314,8 @@ RULES: tuple[Rule, ...] = (
         "Customer Data caused by its breach of this Agreement.",
     ),
     Rule(
-        "INDEMNITY_BROAD", "Broad one-way indemnity", "liability",
-        lambda text, m: Severity.CRITICAL if re.search(r"regardless of (?:the )?cause", text, re.I)
-        else Severity.HIGH,
-        (r"indemnif\w*[^.]*any and all", r"indemnif\w*[^.]*regardless of"),
+        "INDEMNITY_BROAD", "Broad one-way indemnity", "liability", _indemnity_severity,
+        (r"\bindemnify\b[^.]*any and all", r"\bindemnify\b[^.]*regardless of"),
         "You must cover the other side's losses from any claim connected to the work, even "
         "ones you did not cause.",
         "Limit indemnity to third-party claims caused by your own negligence or wilful "
@@ -269,19 +323,28 @@ RULES: tuple[Rule, ...] = (
         "Each party shall indemnify the other against third-party claims to the extent caused "
         "by its own negligence or wilful misconduct, subject to the limitation of liability.",
         mitigators=(r"to the extent caused", r"each party shall indemnify", r"mutual"),
+        # An indemnity that is mutual or tied to that party's own fault is the normal, fair kind.
+        unless=(r"each (?:party|of the parties)|either party|the other party|obligated by",
+                r"to the extent (?:caused|arising|resulting)",
+                r"obligations? to indemnify|conditioned upon|limitations? of claims",
+                r"(?:following|from|of|to):\s*(?:\[\*+\])?$"),
     ),
 
     # Intellectual property
     Rule(
         "IP_BEFORE_PAYMENT", "IP transfers before you are paid", "ip", Severity.HIGH,
-        (r"(?:property of|owned by|assigns?)[^.]*(?:immediately|upon creation|as created)",
-         r"(?:immediately|upon creation)[^.]*(?:property|owner)"),
+        (r"(?:property of|owned by|assigns?)[^.]*(?:immediately(?! (?:prior|preceding|before|following|after))|"
+         r"upon creation|as created)",
+         r"(?:immediately(?! (?:prior|preceding|before|following|after))|upon creation)[^.]*(?:property|owner)"),
         "Ownership moves to the client as soon as work is created, so you lose leverage if "
         "they don't pay.",
         "Transfer IP only on receipt of full payment; until then, grant a limited licence.",
         "Upon receipt of full payment, Contractor assigns to Client all rights in the final "
         "deliverables.",
         mitigators=(r"upon (?:receipt of )?(?:full |final )?payment", r"upon payment of"),
+        needs=(r"intellectual|copyright|work product|deliverables?|inventions?|designs?\b|code|\bworks?\b|created|"
+               r"creation",),
+        unless=(r"terminat|expir|return|notif|bankrupt|insolv|cease|change of control|report",),
     ),
     Rule(
         "IP_PREEXISTING", "Assignment of pre-existing IP and tools", "ip", Severity.CRITICAL,
@@ -302,18 +365,19 @@ RULES: tuple[Rule, ...] = (
     ),
     Rule(
         "PORTFOLIO_BAN", "Cannot show the work in your portfolio", "ip", Severity.LOW,
-        (r"(?:not|never)[^.]*portfolio", r"not disclose the existence of this agreement"),
+        (r"\b(?:not|never)\b[^.;]{0,120}portfolio", r"not disclose the existence of this agreement"),
         "You can't use the project to win future work.",
         "Allow portfolio use after public launch, excluding confidential details.",
         "Contractor may display the deliverables in its portfolio after public launch.",
         mitigators=(r"may display[^.]*portfolio",),
+        unless=(r"invest|securit(?:y|ies)|patent portfolio|product portfolio|merchant",),
     ),
 
     # Restrictive covenants
     Rule(
         "NON_COMPETE", "Non-compete restriction", "restrictive",
         _restriction_length(Severity.MEDIUM, Severity.HIGH, Severity.CRITICAL),
-        (r"(?:shall|will) not[^.]*(?:competitor|competing business)",),
+        (r"(?:shall|will|may|agrees?) not (?:to )?[^.;]{0,160}(?:competitors?\b|competing business|\bcompete with\b)",),
         "You are barred from working for other businesses in the same market. Long or "
         "wide non-competes can block your main source of income. (In India, post-termination "
         "non-competes are largely unenforceable under Section 27 of the Contract Act, but "
@@ -322,6 +386,8 @@ RULES: tuple[Rule, ...] = (
         "engagement only.",
         "During the term only, Contractor will not provide substantially similar services to "
         "the competitors named in Schedule B.",
+        unless=(r"arbitrat|disclos|advertis|banner|sponsor|consent to|shall not apply|solicit|negotiat|"
+                r"without restriction|required to",),
     ),
     Rule(
         "EXCLUSIVITY", "Exclusivity: no other clients", "restrictive", Severity.HIGH,
@@ -332,6 +398,9 @@ RULES: tuple[Rule, ...] = (
         "Remove exclusivity or ask for a retainer that compensates for it.",
         "Contractor is an independent contractor and is free to provide services to others.",
         mitigators=(r"free to (?:work|provide)",),
+        unless=(r"(?:used?|using|database|intended|solely and|reserved|maintained)\b[^.;]{0,40}exclusively for",
+                r"exclusively for (?:the )?(?:our|your|its|their|benefit|purpose|promotion|advertis|storage|"
+                r"convenience)"),
     ),
     Rule(
         "NON_SOLICIT", "Non-solicitation of staff or customers", "restrictive",
@@ -342,6 +411,8 @@ RULES: tuple[Rule, ...] = (
         "Limit to 12 months and to people you actually worked with on the project.",
         "For twelve (12) months after termination, neither party shall solicit employees of "
         "the other with whom it worked directly on the project.",
+        needs=(r"employ|staff|personnel|customer|client|consultant|contractor|supplier|member",),
+        unless=(r"convicted|felony|debarred|solicit the return|orders for",),
     ),
 
     # Termination & term
@@ -357,6 +428,7 @@ RULES: tuple[Rule, ...] = (
         "Either party may terminate for convenience on fourteen (14) days' written notice. "
         "Client shall pay for all work performed up to the termination date.",
         mitigators=(r"either party may terminate",),
+        unless=(r"(?<!or )\bfor cause\b",),
     ),
     Rule(
         "NO_PAY_ON_TERMINATION", "No payment for work done if terminated", "termination",
@@ -367,6 +439,8 @@ RULES: tuple[Rule, ...] = (
         "any non-cancellable costs.",
         "On termination, Client shall pay for all work performed and expenses incurred up to "
         "the termination date.",
+        needs=(r"terminat|cancel|incomplete|partial|not accepted|unaccepted|work (?:performed|done|in progress)",),
+        unless=(r"cancellation charges|income tax|rejected product|commission",),
     ),
     Rule(
         "LOCK_IN", "You cannot exit the contract", "termination", Severity.MEDIUM,
@@ -392,6 +466,7 @@ RULES: tuple[Rule, ...] = (
         "Prefer renewal by mutual written agreement, or a short opt-out window (30 days) with "
         "a reminder from the other side before renewal.",
         "This Agreement renews only by mutual written agreement of the parties.",
+        unless=(r"not (?:be )?automatic", r"(?:have|has) the meaning", r"\bno automatic"),
     ),
 
     # One-sided control
@@ -406,6 +481,7 @@ RULES: tuple[Rule, ...] = (
         "Require amendments to be in writing and signed by both parties.",
         "This Agreement may be amended only by a written document signed by both parties.",
         mitigators=(r"signed by both", r"mutual(?:ly)? (?:written )?agree"),
+        unless=(r"other parties|other franchis",),
     ),
     Rule(
         "ASSIGNMENT_ONE_SIDED", "One-sided assignment right", "control", Severity.LOW,
@@ -415,6 +491,8 @@ RULES: tuple[Rule, ...] = (
         "Neither party may assign this Agreement without the other's prior written consent, "
         "not to be unreasonably withheld.",
         mitigators=(r"neither party may assign",),
+        unless=(r"\b(?:either|each|any|no) (?:party|of the parties)\b[^.;]{0,40}\b(?:may|shall have the right)",
+                r"\beach may assign|\beither \w+ or \w+ may assign"),
     ),
 
     # Governing law & disputes
@@ -423,6 +501,8 @@ RULES: tuple[Rule, ...] = (
         (r"waives?[^.]*(?:jury|class action)",),
         "You give up procedural rights that can be important in a dispute with a larger party.",
         "Strike the waiver or make it mutual.",
+        # State-law notices and contents pages mention the waiver without making one.
+        unless=(r"requir(?:ing|es?)\b|prohibit", r"waiver of (?:trial by jury|jury trials?)\W+\d"),
     ),
 
     # Confidentiality & data
@@ -436,6 +516,8 @@ RULES: tuple[Rule, ...] = (
         "with standard exclusions for public or independently developed information.",
         "The obligations in this Section continue for three (3) years after termination.",
         mitigators=(r"trade secrets?",),
+        needs=(r"confiden|non-disclosure|proprietary information|\bsecrecy\b",),
+        unless=(r"licen[cs]e|sublicens|not (?:be )?(?:in perpetuity|perpetual|indefinite)",),
     ),
     Rule(
         "DATA_TRANSFER", "Unrestricted data transfer or use", "confidentiality",
@@ -450,7 +532,8 @@ RULES: tuple[Rule, ...] = (
     ),
     Rule(
         "WARRANTY_DISCLAIMER", "'As is' with no warranties", "confidentiality", Severity.LOW,
-        (r"\"?as is\"?[^.]*(?:disclaim|without)", r"disclaims all warranties"),
+        (r"(?:\"as[- ]is[,.]?\"|\bas[- ]is\b(?= basis|,? without| and))[^.]*(?:disclaim|without)",
+         r"disclaims all warranties"),
         "No promise that the service will work as described.",
         "Ask for a basic performance warranty and an uptime SLA with service credits.",
         "Provider warrants that the Service will perform materially in accordance with its "

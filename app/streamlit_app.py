@@ -22,7 +22,7 @@ from contract_risk import analyze_text  # noqa: E402
 from contract_risk.classifier import CLAUSE_LABELS  # noqa: E402
 from contract_risk.clause_model import TERMS  # noqa: E402
 from contract_risk.llm import llm_available  # noqa: E402
-from contract_risk.parser import load_text  # noqa: E402
+from contract_risk.parser import ScannedPDFError, load_text  # noqa: E402
 from contract_risk.redline import redline_docx  # noqa: E402
 from contract_risk.report import to_markdown  # noqa: E402
 from contract_risk.rules import CATEGORIES, KIND_LABELS  # noqa: E402
@@ -89,6 +89,11 @@ def gauge(score: int, level: str) -> alt.LayerChart:
     return (arc + label + sub).properties(width=200, height=200)
 
 
+@st.cache_data(show_spinner="Reading the file (scanned pages take a few seconds each)...")
+def read_upload(data: bytes, filename: str) -> str:
+    return load_text(data, filename=filename)
+
+
 # --- sidebar: input -------------------------------------------------------------------
 with st.sidebar:
     st.header("📄 Contract input")
@@ -109,7 +114,10 @@ with st.sidebar:
     elif source == "Upload file":
         upload = st.file_uploader("PDF, DOCX or TXT", type=["pdf", "docx", "txt", "md"])
         if upload:
-            text, name = load_text(upload.getvalue(), filename=upload.name), upload.name
+            try:
+                text, name = read_upload(upload.getvalue(), upload.name), upload.name
+            except ScannedPDFError as exc:
+                st.error(str(exc))
             if upload.name.lower().endswith(".docx"):
                 original_docx = upload.getvalue()
     else:
